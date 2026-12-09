@@ -1,28 +1,56 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Info, LogIn } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Info, LogIn, ShieldCheck } from 'lucide-react';
 import { OfficialLogoSlot } from '../../components/brand/OfficialLogoSlot';
+import { ROLE_LABELS } from '../../constants/navigation';
 import { useAppShell } from '../../context/AppShellContext';
+import { supabase } from '../../lib/supabase';
 import { authService } from '../../services/authService';
 import type { UserRoleCode } from '../../types/database';
 
-const ROLE_HOME: Record<UserRoleCode, string> = {
-  student: '/buku/kulit',
-  teacher: '/guru/pelajar',
-  super_admin: '/admin/dashboard',
+const ALLOWED_FOR_PORTAL: Record<UserRoleCode, UserRoleCode[]> = {
+  student: ['student', 'super_admin'],
+  teacher: ['teacher', 'super_admin'],
+  super_admin: ['super_admin'],
 };
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 30;
+
 export function LoginPage() {
+  const [searchParams] = useSearchParams();
+  const rawPeranan = searchParams.get('peranan') as UserRoleCode | null;
+  const requestedRole: UserRoleCode | null =
+    rawPeranan && rawPeranan in ALLOWED_FOR_PORTAL ? rawPeranan : null;
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
   const navigate = useNavigate();
   const { refreshAuthProfile } = useAppShell();
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+
+    if (cooldownSeconds > 0) {
+      setFeedback(
+        `Terlalu banyak percubaan gagal. Sila tunggu ${cooldownSeconds} saat sebelum mencuba lagi.`
+      );
+      return;
+    }
 
     if (!identifier.trim() || !password) {
       setFeedback('Sila masukkan username / e-mel rasmi dan kata laluan anda.');
@@ -36,15 +64,36 @@ export function LoginPage() {
     });
     setSubmitting(false);
 
-    if (res.error) {
-      setFeedback(res.error);
+    if (res.error || !res.data) {
+      const nextFails = failedAttempts + 1;
+      setFailedAttempts(nextFails);
+      if (nextFails >= MAX_FAILED_ATTEMPTS && authService.isReady()) {
+        setCooldownSeconds(LOCKOUT_SECONDS);
+        setFailedAttempts(0);
+        setFeedback(
+          `Percubaan log masuk gagal berulang. Akses borang dikunci selama ${LOCKOUT_SECONDS} saat demi keselamatan.`
+        );
+      } else {
+        setFeedback(res.error ?? 'Log masuk gagal. Sila cuba semula.');
+      }
       return;
     }
 
-    if (res.data) {
-      await refreshAuthProfile();
-      navigate(ROLE_HOME[res.data.role], { replace: true });
+    // Semakan ketat peranan: sekat cubaan masuk ke portal peranan yang tidak dibenarkan
+    if (requestedRole && !ALLOWED_FOR_PORTAL[requestedRole].includes(res.data.role)) {
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+      setFeedback(
+        `Akses ditolak: Akaun anda berdaftar sebagai ${ROLE_LABELS[res.data.role]} dan tidak dibenarkan log masuk melalui Portal ${ROLE_LABELS[requestedRole]}.`
+      );
+      return;
     }
+
+    setFailedAttempts(0);
+    await refreshAuthProfile();
+    // Selepas berjaya log masuk, paparkan Gerbang Kulit Buku Rasmi BACAANKU
+    navigate('/gerbang', { replace: true });
   };
 
   return (
@@ -55,16 +104,28 @@ export function LoginPage() {
           className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#657786] hover:text-[#087A55]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Kembali ke Portal Utama
+          Kembali ke Kulit Utama BACAANKU
         </Link>
 
         <div className="rounded-2xl border border-[#D8E1E8] bg-white shadow-book overflow-hidden">
           <div className="bg-gradient-to-r from-[#102A43] to-[#064B3B] px-6 py-6 text-white">
-            <div className="flex items-center gap-3 mb-3">
-              <OfficialLogoSlot institution="MARA" variant="dark" size="sm" />
-              <OfficialLogoSlot institution="MRSM" variant="dark" size="sm" />
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-3">
+                <OfficialLogoSlot institution="MARA" variant="dark" size="sm" />
+                <OfficialLogoSlot institution="MRSM" variant="dark" size="sm" />
+              </div>
+              {requestedRole && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#D6A63A]/60 bg-[#D6A63A]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#F2DC9B]">
+                  <ShieldCheck className="h-3 w-3" />
+                  Portal {ROLE_LABELS[requestedRole]}
+                </span>
+              )}
             </div>
-            <h1 className="text-2xl font-bold">Log Masuk BACAANKU</h1>
+            <h1 className="text-2xl font-bold">
+              {requestedRole
+                ? `Log Masuk ${ROLE_LABELS[requestedRole]}`
+                : 'Log Masuk BACAANKU'}
+            </h1>
             <p className="mt-1 text-xs text-[#D2EFE4]">
               Maktab Rendah Sains MARA Kuantan · Unit Bahasa Melayu
             </p>
@@ -77,7 +138,7 @@ export function LoginPage() {
                 <span>
                   Sambungan <strong>Supabase Auth</strong> belum ditetapkan dalam{' '}
                   <code className="font-mono">.env</code> / Netlify Environment Variables.
-                  Sistem tidak menggunakan login olokan.
+                  Sistem tidak menggunakan login olokan bagi menjaga integriti keselamatan.
                 </span>
               </div>
             )}
@@ -87,7 +148,11 @@ export function LoginPage() {
                 htmlFor="login-identifier"
                 className="block text-xs font-bold uppercase tracking-wide text-[#102A43] mb-1.5"
               >
-                Username Pelajar atau E-mel Rasmi Guru/Admin
+                {requestedRole === 'student'
+                  ? 'Username Pelajar Berdaftar'
+                  : requestedRole === 'teacher' || requestedRole === 'super_admin'
+                    ? 'E-mel Rasmi / ID Pengguna'
+                    : 'Username Pelajar atau E-mel Rasmi Guru/Admin'}
               </label>
               <input
                 id="login-identifier"
@@ -95,7 +160,11 @@ export function LoginPage() {
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Contoh: ahmad_faris atau guru@mrsmkuantan.edu.my"
+                placeholder={
+                  requestedRole === 'student'
+                    ? 'Contoh: ahmad_faris'
+                    : 'Contoh: guru@mrsmkuantan.edu.my'
+                }
                 className="book-input"
               />
             </div>
@@ -135,9 +204,17 @@ export function LoginPage() {
               </div>
             )}
 
-            <button type="submit" disabled={submitting} className="btn-primary w-full">
+            <button
+              type="submit"
+              disabled={submitting || cooldownSeconds > 0}
+              className="btn-primary w-full"
+            >
               <LogIn className="h-4 w-4" />
-              {submitting ? 'Mengesahkan…' : 'Log Masuk'}
+              {cooldownSeconds > 0
+                ? `Tunggu ${cooldownSeconds}s…`
+                : submitting
+                  ? 'Mengesahkan…'
+                  : 'Log Masuk Selamat'}
             </button>
 
             <div className="pt-2 flex flex-col items-center gap-1.5 text-xs text-[#657786]">

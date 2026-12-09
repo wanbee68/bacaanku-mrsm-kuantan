@@ -30,6 +30,7 @@ import {
   type NavItemConfig,
 } from '../../constants/navigation';
 import { useAppShell } from '../../context/AppShellContext';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import type { SemesterNumber, UserRoleCode } from '../../types/database';
 
 function NavIcon({ name, className }: { name: NavItemConfig['icon']; className?: string }) {
@@ -124,12 +125,12 @@ export function AppLayout() {
           </Link>
         </div>
 
-        {/* Identiti Sesi atau Penukar Struktur Navigasi */}
+        {/* Identiti Sesi atau Penukar Struktur Navigasi (HANYA bila pra-Supabase tempatan) */}
         <div className="px-4 py-3 border-b border-white/10 bg-navyAcademic-950/60">
           {authProfile ? (
             <div className="space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-goldAcademic-200">
-                Log Masuk Rasmi ({ROLE_LABELS[authProfile.role]})
+                Sesi Disahkan ({ROLE_LABELS[authProfile.role]})
               </p>
               <p className="truncate text-sm font-bold text-white">
                 {authProfile.full_name}
@@ -137,11 +138,26 @@ export function AppLayout() {
               <p className="truncate font-mono text-[11px] text-emeraldAcademic-200">
                 @{authProfile.username}
               </p>
+              <Link
+                to="/gerbang"
+                className="mt-1 inline-block text-[11px] font-semibold text-goldAcademic-200 underline hover:text-white"
+              >
+                Kembali ke Kulit &amp; Gerbang
+              </Link>
+            </div>
+          ) : isSupabaseConfigured ? (
+            <div className="space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-goldAcademic-200">
+                Mod Keselamatan Aktif
+              </p>
+              <p className="text-[11px] text-slate-300">
+                Akses dikawal sepenuhnya oleh Supabase Auth &amp; RLS.
+              </p>
             </div>
           ) : (
             <>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-goldAcademic-200/90 mb-2">
-                Struktur Navigasi (Pra-Login)
+                Semakan Navigasi Tempatan
               </p>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/5 p-1">
                 {(['student', 'teacher', 'super_admin'] as UserRoleCode[]).map((role) => (
@@ -160,7 +176,7 @@ export function AppLayout() {
                 ))}
               </div>
               <p className="mt-1.5 text-[10px] text-slate-400">
-                Dikawal automatik oleh Supabase Auth &amp; RLS selepas login.
+                Dikunci automatik apabila Supabase Auth disambungkan.
               </p>
             </>
           )}
@@ -245,27 +261,29 @@ export function AppLayout() {
               </button>
             </div>
 
-            <div className="px-4 py-3 border-b border-white/10 bg-navyAcademic-950/60">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-goldAcademic-200 mb-2">
-                Struktur Navigasi (Fasa 1)
-              </p>
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/5 p-1">
-                {(['student', 'teacher', 'super_admin'] as UserRoleCode[]).map((role) => (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => handleSwitchRole(role)}
-                    className={`rounded-md px-2 py-1.5 text-[11px] font-semibold ${
-                      previewRole === role
-                        ? 'bg-emeraldAcademic-700 text-white'
-                        : 'text-slate-300'
-                    }`}
-                  >
-                    {ROLE_LABELS[role]}
-                  </button>
-                ))}
+            {!authProfile && !isSupabaseConfigured && (
+              <div className="px-4 py-3 border-b border-white/10 bg-navyAcademic-950/60">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-goldAcademic-200 mb-2">
+                  Semakan Navigasi Tempatan
+                </p>
+                <div className="grid grid-cols-3 gap-1 rounded-lg bg-white/5 p-1">
+                  {(['student', 'teacher', 'super_admin'] as UserRoleCode[]).map((role) => (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => handleSwitchRole(role)}
+                      className={`rounded-md px-2 py-1.5 text-[11px] font-semibold ${
+                        previewRole === role
+                          ? 'bg-emeraldAcademic-700 text-white'
+                          : 'text-slate-300'
+                      }`}
+                    >
+                      {ROLE_LABELS[role]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
               {navItems.map((item) => (
