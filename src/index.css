@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f4f7f5;
+    color: #172b3a;
+  }
+}
+
+@layer components {
+  .book-sheet {
+    @apply bg-white border border-[#D8E1E8] rounded-xl shadow-book;
+  }
+
+  .book-input {
+    @apply w-full rounded-md border border-[#D8E1E8] bg-white px-3 py-2 text-sm text-[#172B3A] placeholder:text-[#657786]/70 focus:border-[#087A55] focus:outline-none focus:ring-2 focus:ring-[#087A55]/20 disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed read-only:bg-slate-50 read-only:text-[#172B3A] transition;
+  }
+
+  .book-table-input {
+    @apply w-full bg-transparent px-2 py-1.5 text-sm text-[#172B3A] placeholder:text-[#657786]/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#087A55]/25 disabled:text-slate-500 read-only:bg-slate-50/70 rounded transition;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#087A55] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#064B3B] focus:outline-none focus:ring-2 focus:ring-[#087A55]/40 disabled:opacity-50 disabled:cursor-not-allowed transition;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#D8E1E8] bg-white px-4 py-2.5 text-sm font-semibold text-[#102A43] hover:bg-[#F4F7F5] focus:outline-none focus:ring-2 focus:ring-[#102A43]/20 disabled:opacity-50 disabled:cursor-not-allowed transition;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#D6A63A] px-4 py-2.5 text-sm font-semibold text-[#102A43] shadow-sm hover:bg-[#B7791F] hover:text-white focus:outline-none focus:ring-2 focus:ring-[#D6A63A]/40 disabled:opacity-50 disabled:cursor-not-allowed transition;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#C0392B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#A93226] focus:outline-none focus:ring-2 focus:ring-[#C0392B]/40 disabled:opacity-50 disabled:cursor-not-allowed transition;
+  }
+}
+
+.emerald-geo-pattern {
+  background-color: #102a43;
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(214, 166, 58, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 85% 82%, rgba(32, 183, 165, 0.24) 0%, transparent 45%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+    linear-gradient(135deg, #0a1c2e 0%, #102a43 48%, #064b3b 100%);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px, 100% 100%;
+}
+
+@media print {
+  @page {
+    size: portrait;
+    margin: 14mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #172b3a !important;
+  }
+
+  .book-sheet {
+    box-shadow: none !important;
+    border-color: #94a3b8 !important;
+    break-inside: avoid;
+  }
+}
