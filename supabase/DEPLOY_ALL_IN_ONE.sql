@@ -949,6 +949,29 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
 
+-- 3b. Trigger auto-sahkan email_confirmed_at apabila Super Admin mengaktifkan akaun
+-- Membolehkan pelajar mendaftar dengan username sahaja tanpa pengesahan e-mel.
+CREATE OR REPLACE FUNCTION public.confirm_auth_user_on_activation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+BEGIN
+  IF NEW.account_status = 'active' AND (OLD.account_status IS DISTINCT FROM 'active') THEN
+    UPDATE auth.users
+    SET email_confirmed_at = COALESCE(email_confirmed_at, NOW())
+    WHERE id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_profiles_confirm_auth_on_active ON public.profiles;
+CREATE TRIGGER trg_profiles_confirm_auth_on_active
+  AFTER UPDATE OF account_status ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.confirm_auth_user_on_activation();
+
 -- 4. RPC: create_reading_record (kunci buku FOR UPDATE, had keras 100, urutan selamat)
 CREATE OR REPLACE FUNCTION public.create_reading_record(
   p_book_id UUID,
