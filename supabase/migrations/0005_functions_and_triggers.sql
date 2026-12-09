@@ -398,3 +398,19 @@ BEGIN
   RETURN v_result;
 END;
 $$;
+
+-- 9. Sekat akses PUBLIC & anon pada semua RPC SECURITY DEFINER (Checklist Keselamatan Supabase)
+REVOKE ALL ON FUNCTION public.create_reading_record(UUID, DATE, UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_reading_record(UUID, DATE, UUID, TEXT, TEXT, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.submit_reading_record(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_reading_record(UUID) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.review_reading_record(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.review_reading_record(UUID, TEXT, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.reopen_approved_record(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reopen_approved_record(UUID, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_book_summary(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_book_summary(UUID) TO authenticated;

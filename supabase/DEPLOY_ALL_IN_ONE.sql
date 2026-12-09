@@ -721,7 +721,7 @@ CREATE POLICY audit_logs_admin_select ON public.audit_logs
 -- 13. system_settings (baca untuk semua pengguna disahkan; tulis Super Admin)
 DROP POLICY IF EXISTS settings_select ON public.system_settings;
 CREATE POLICY settings_select ON public.system_settings
-  FOR SELECT USING (auth.role() = 'authenticated' OR public.is_super_admin());
+  FOR SELECT TO authenticated USING (TRUE);
 DROP POLICY IF EXISTS settings_admin_all ON public.system_settings;
 CREATE POLICY settings_admin_all ON public.system_settings
   FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
@@ -781,6 +781,22 @@ USING (
     )
     OR public.is_super_admin()
   )
+);
+
+DROP POLICY IF EXISTS "Pelajar kemas kini bukti milik sendiri" ON storage.objects;
+CREATE POLICY "Pelajar kemas kini bukti milik sendiri"
+ON storage.objects
+FOR UPDATE
+TO authenticated
+USING (
+  bucket_id = 'reading-evidence'
+  AND public.current_user_role() = 'student'
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+)
+WITH CHECK (
+  bucket_id = 'reading-evidence'
+  AND public.current_user_role() = 'student'
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
 DROP POLICY IF EXISTS "Pelajar padam bukti milik sendiri" ON storage.objects;
@@ -1200,6 +1216,22 @@ BEGIN
   RETURN v_result;
 END;
 $$;
+
+-- 9. Sekat akses PUBLIC & anon pada semua RPC SECURITY DEFINER (Checklist Keselamatan Supabase)
+REVOKE ALL ON FUNCTION public.create_reading_record(UUID, DATE, UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_reading_record(UUID, DATE, UUID, TEXT, TEXT, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.submit_reading_record(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_reading_record(UUID) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.review_reading_record(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.review_reading_record(UUID, TEXT, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.reopen_approved_record(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reopen_approved_record(UUID, TEXT) TO authenticated;
+
+REVOKE ALL ON FUNCTION public.get_book_summary(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_book_summary(UUID) TO authenticated;
 
 
 -- ============================================================================

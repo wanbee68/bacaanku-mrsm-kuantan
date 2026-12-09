@@ -248,6 +248,37 @@ export const adminService = {
     return { data: true, error: null };
   },
 
+  /**
+   * 1-klik Super Admin: Lantik akaun sebagai Guru aktif + berikan Akses Lalai (all_students)
+   * supaya guru boleh terus menyemak laporan bacaan individu murid.
+   */
+  async promoteToTeacherWithDefaultAccess(
+    profileId: string,
+    grantedByAdminId: string
+  ): Promise<ServiceResult<boolean>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: 'Sambungan Supabase diperlukan.', notConfigured: true };
+    }
+
+    const client = requireSupabaseClient();
+    const { error: profErr } = await client
+      .from('profiles')
+      .update({ role: 'teacher', account_status: 'active' })
+      .eq('id', profileId);
+
+    if (profErr) return { data: null, error: profErr.message };
+
+    const { error: accessErr } = await client.from('teacher_access').insert({
+      teacher_id: profileId,
+      scope_type: 'all_students',
+      granted_by: grantedByAdminId,
+      is_active: true,
+    });
+
+    if (accessErr) return { data: null, error: accessErr.message };
+    return { data: true, error: null };
+  },
+
   async fetchSettingsAndAuditLogs(): Promise<
     ServiceResult<{ settings: SystemSettingsRow[]; logs: AuditLogRow[] }>
   > {

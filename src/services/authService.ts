@@ -1,7 +1,8 @@
 import { isSupabaseConfigured, requireSupabaseClient } from '../lib/supabase';
 import type { ClassRow, ProfileRow } from '../types/database';
 
-export const STUDENT_SYNTHETIC_DOMAIN = 'pelajar.bacaanku.mrsmkuantan.edu.my';
+export const BACAANKU_LOGIN_DOMAIN = 'bacaanku.mrsmkuantan.edu.my';
+export const STUDENT_SYNTHETIC_DOMAIN = BACAANKU_LOGIN_DOMAIN;
 
 export interface StudentRegistrationPayload {
   fullName: string;
@@ -33,7 +34,7 @@ export function isValidUsername(username: string): boolean {
 export function resolveLoginEmail(identifier: string): string {
   const cleaned = identifier.trim().toLowerCase();
   if (cleaned.includes('@')) return cleaned;
-  return `${normalizeUsername(cleaned)}@${STUDENT_SYNTHETIC_DOMAIN}`;
+  return `${normalizeUsername(cleaned)}@${BACAANKU_LOGIN_DOMAIN}`;
 }
 
 /**

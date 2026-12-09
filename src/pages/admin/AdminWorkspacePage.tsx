@@ -142,12 +142,14 @@ export function AdminDashboardPage() {
 
 /** Pengurusan Pengguna Sebenar (Aktifkan / Gantung Akaun dengan ConfirmDialog) */
 export function AdminUsersPage() {
+  const { authProfile } = useAppShell();
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<{
     profile: ProfileRow;
-    nextStatus: AccountStatus;
+    actionType: 'status' | 'promote_teacher';
+    nextStatus?: AccountStatus;
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -168,10 +170,16 @@ export function AdminUsersPage() {
   const executeStatusUpdate = async () => {
     if (!pendingAction) return;
     setBusy(true);
-    const res = await adminService.updateAccountStatus(
-      pendingAction.profile.id,
-      pendingAction.nextStatus
-    );
+    const res =
+      pendingAction.actionType === 'promote_teacher'
+        ? await adminService.promoteToTeacherWithDefaultAccess(
+            pendingAction.profile.id,
+            authProfile?.id ?? ''
+          )
+        : await adminService.updateAccountStatus(
+            pendingAction.profile.id,
+            pendingAction.nextStatus ?? 'active'
+          );
     setBusy(false);
     setPendingAction(null);
     if (res.error) {
@@ -236,18 +244,40 @@ export function AdminUsersPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setPendingAction({ profile: p, nextStatus: 'active' })
+                            setPendingAction({
+                              profile: p,
+                              actionType: 'status',
+                              nextStatus: 'active',
+                            })
                           }
                           className="btn-primary py-1 px-2.5 text-xs"
                         >
                           Aktifkan
                         </button>
                       )}
+                      {p.role === 'student' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingAction({
+                              profile: p,
+                              actionType: 'promote_teacher',
+                            })
+                          }
+                          className="btn-gold py-1 px-2.5 text-xs"
+                        >
+                          Lantik Guru + Akses
+                        </button>
+                      )}
                       {p.account_status !== 'suspended' && p.role !== 'super_admin' && (
                         <button
                           type="button"
                           onClick={() =>
-                            setPendingAction({ profile: p, nextStatus: 'suspended' })
+                            setPendingAction({
+                              profile: p,
+                              actionType: 'status',
+                              nextStatus: 'suspended',
+                            })
                           }
                           className="btn-danger py-1 px-2.5 text-xs"
                         >
@@ -265,10 +295,16 @@ export function AdminUsersPage() {
 
       <ConfirmDialog
         open={Boolean(pendingAction)}
-        title="Sahkan Perubahan Status Akaun"
+        title={
+          pendingAction?.actionType === 'promote_teacher'
+            ? 'Lantik Sebagai Guru & Aktifkan Akses Lalai?'
+            : 'Sahkan Perubahan Status Akaun'
+        }
         message={
           pendingAction
-            ? `Tukarkan status akaun "${pendingAction.profile.full_name}" (@${pendingAction.profile.username}) kepada "${pendingAction.nextStatus}"?`
+            ? pendingAction.actionType === 'promote_teacher'
+              ? `Lantik "${pendingAction.profile.full_name}" (@${pendingAction.profile.username}) sebagai GURU AKTIF dengan Akses Lalai (Semua Pelajar) supaya boleh menyemak laporan bacaan individu murid?`
+              : `Tukarkan status akaun "${pendingAction.profile.full_name}" (@${pendingAction.profile.username}) kepada "${pendingAction.nextStatus}"?`
             : ''
         }
         tone={pendingAction?.nextStatus === 'suspended' ? 'danger' : 'primary'}

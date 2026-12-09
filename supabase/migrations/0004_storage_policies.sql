@@ -53,6 +53,22 @@ USING (
   )
 );
 
+DROP POLICY IF EXISTS "Pelajar kemas kini bukti milik sendiri" ON storage.objects;
+CREATE POLICY "Pelajar kemas kini bukti milik sendiri"
+ON storage.objects
+FOR UPDATE
+TO authenticated
+USING (
+  bucket_id = 'reading-evidence'
+  AND public.current_user_role() = 'student'
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+)
+WITH CHECK (
+  bucket_id = 'reading-evidence'
+  AND public.current_user_role() = 'student'
+  AND (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
 DROP POLICY IF EXISTS "Pelajar padam bukti milik sendiri" ON storage.objects;
 CREATE POLICY "Pelajar padam bukti milik sendiri"
 ON storage.objects

@@ -150,9 +150,11 @@ export function LoginPage() {
               >
                 {requestedRole === 'student'
                   ? 'Username Pelajar Berdaftar'
-                  : requestedRole === 'teacher' || requestedRole === 'super_admin'
-                    ? 'E-mel Rasmi / ID Pengguna'
-                    : 'Username Pelajar atau E-mel Rasmi Guru/Admin'}
+                  : requestedRole === 'teacher'
+                    ? 'ID Guru / E-mel Rasmi'
+                    : requestedRole === 'super_admin'
+                      ? 'ID Super Admin / E-mel Rasmi'
+                      : 'Username / ID Pengguna (Pelajar, Guru atau Super Admin)'}
               </label>
               <input
                 id="login-identifier"
@@ -163,7 +165,11 @@ export function LoginPage() {
                 placeholder={
                   requestedRole === 'student'
                     ? 'Contoh: ahmad_faris'
-                    : 'Contoh: guru@mrsmkuantan.edu.my'
+                    : requestedRole === 'teacher'
+                      ? 'Contoh: guruku1'
+                      : requestedRole === 'super_admin'
+                        ? 'Contoh: sadminbacaktn68'
+                        : 'Contoh: ahmad_faris, guruku1 atau sadminbacaktn68'
                 }
                 className="book-input"
               />

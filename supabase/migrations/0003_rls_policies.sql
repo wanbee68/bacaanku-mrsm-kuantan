@@ -411,7 +411,7 @@ CREATE POLICY audit_logs_admin_select ON public.audit_logs
 -- 13. system_settings (baca untuk semua pengguna disahkan; tulis Super Admin)
 DROP POLICY IF EXISTS settings_select ON public.system_settings;
 CREATE POLICY settings_select ON public.system_settings
-  FOR SELECT USING (auth.role() = 'authenticated' OR public.is_super_admin());
+  FOR SELECT TO authenticated USING (TRUE);
 DROP POLICY IF EXISTS settings_admin_all ON public.system_settings;
 CREATE POLICY settings_admin_all ON public.system_settings
   FOR ALL USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
