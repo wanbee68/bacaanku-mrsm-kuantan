@@ -162,15 +162,7 @@ export function LoginPage() {
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={
-                  requestedRole === 'student'
-                    ? 'Contoh: ahmad_faris'
-                    : requestedRole === 'teacher'
-                      ? 'Contoh: guruku1'
-                      : requestedRole === 'super_admin'
-                        ? 'Contoh: sadminbacaktn68'
-                        : 'Contoh: ahmad_faris, guruku1 atau sadminbacaktn68'
-                }
+                placeholder="Masukkan username atau e-mel berdaftar"
                 className="book-input"
               />
             </div>
