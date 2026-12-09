@@ -175,10 +175,21 @@ export const authService = {
           error: 'Username tersebut telah didaftarkan. Sila pilih username unik yang lain.',
         };
       }
+      if (error?.message.toLowerCase().includes('rate limit')) {
+        return {
+          data: null,
+          error: 'Had pendaftaran sementara dicapai. Sila cuba semula sebentar lagi.',
+        };
+      }
       return {
         data: null,
         error: error?.message ?? 'Pendaftaran pelajar gagal diproses. Sila cuba semula.',
       };
+    }
+
+    // Pastikan sesi sementara selepas signUp ditutup sehingga Super Admin mengaktifkan akaun
+    if (data.session) {
+      await client.auth.signOut();
     }
 
     return {

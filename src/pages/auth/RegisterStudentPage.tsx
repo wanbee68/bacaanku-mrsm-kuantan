@@ -131,6 +131,15 @@ export function RegisterStudentPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <div className="rounded-lg border border-[#A5DFC9] bg-[#EDF7F3] p-3 text-xs text-[#064B3B] flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#21865B]" />
+              <span>
+                <strong>Tiada e-mel diperlukan:</strong> Pelajar mendaftar terus
+                menggunakan Nama Penuh, Tingkatan, Kelas, Username unik dan Kata Laluan
+                sendiri tanpa pengesahan e-mel. Akaun diaktifkan oleh Super Admin MRSM Kuantan.
+              </span>
+            </div>
+
             {!authService.isReady() && (
               <div className="rounded-lg border border-[#F2DC9B] bg-[#FDF8EC] p-3 text-xs text-[#975A16] flex items-start gap-2">
                 <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#B7791F]" />

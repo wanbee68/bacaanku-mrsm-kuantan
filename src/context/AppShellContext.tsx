@@ -145,7 +145,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle<ProfileRow>();
 
       if (profile) {
-        if (profile.account_status === 'suspended') {
+        if (profile.account_status !== 'active') {
           await supabase.auth.signOut();
           setAuthProfile(null);
           return;
