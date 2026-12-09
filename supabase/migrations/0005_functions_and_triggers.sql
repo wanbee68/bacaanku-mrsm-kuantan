@@ -79,10 +79,10 @@ DECLARE
   v_year_id UUID;
   v_semester_id UUID;
 BEGIN
-  v_full_name := COALESCE(NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''), 'Pelajar Baharu');
+  v_full_name := COALESCE(NULLIF(trim(NEW.raw_user_meta_data->>'full_name'), ''), 'Pengguna Baharu');
   v_username := lower(COALESCE(
     NULLIF(trim(NEW.raw_user_meta_data->>'username'), ''),
-    split_part(COALESCE(NEW.email, NEW.id::text), '@', 1)
+    split_part(COALESCE(NEW.email, 'user'), '@', 1) || '_' || substr(NEW.id::text, 1, 6)
   ));
 
   IF (NEW.raw_user_meta_data->>'class_id') ~* '^[0-9a-f-]{36}$' THEN

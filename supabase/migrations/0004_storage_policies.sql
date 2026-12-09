@@ -21,6 +21,7 @@ SET
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- Pelajar boleh memuat naik hanya ke folder {student_id}/ miliknya sendiri
+DROP POLICY IF EXISTS "Pelajar muat naik bukti milik sendiri" ON storage.objects;
 CREATE POLICY "Pelajar muat naik bukti milik sendiri"
 ON storage.objects
 FOR INSERT
@@ -32,6 +33,7 @@ WITH CHECK (
 );
 
 -- Baca fail: pemilik sendiri, guru yang mempunyai teacher_access aktif, atau Super Admin
+DROP POLICY IF EXISTS "Capaian baca terkawal untuk bukti bacaan" ON storage.objects;
 CREATE POLICY "Capaian baca terkawal untuk bukti bacaan"
 ON storage.objects
 FOR SELECT
@@ -43,12 +45,15 @@ USING (
       public.current_user_role() = 'student'
       AND (storage.foldername(name))[1] = auth.uid()::text
     )
-    OR public.teacher_can_access_student(((storage.foldername(name))[1])::uuid)
+    OR (
+      (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+      AND public.teacher_can_access_student(((storage.foldername(name))[1])::uuid)
+    )
     OR public.is_super_admin()
   )
 );
 
--- Padam/ganti fail: pelajar pada foldernya sendiri atau Super Admin
+DROP POLICY IF EXISTS "Pelajar padam bukti milik sendiri" ON storage.objects;
 CREATE POLICY "Pelajar padam bukti milik sendiri"
 ON storage.objects
 FOR DELETE
