@@ -27,6 +27,7 @@ export function OfficialCoverArtwork({
   const formLevel = identity?.formLevel ?? '';
   const semesterNumber = identity?.semesterNumber ?? 1;
   const academicYear = identity?.academicYear ?? '2027';
+  const baseUrl = import.meta.env.BASE_URL;
 
   return (
     <div
@@ -35,7 +36,7 @@ export function OfficialCoverArtwork({
     >
       {/* Imej Latar Rasmi Kulit BACAANKU MRSM Kuantan */}
       <img
-        src="/assets/cover-bacaanku-mrsm-kuantan.jpg"
+        src={`${baseUrl}assets/cover-bacaanku-mrsm-kuantan.jpg`}
         alt="Kulit Rasmi Buku Rekod Bacaan Digital BACAANKU – Maktab Rendah Sains MARA Kuantan"
         className="h-full w-full object-cover"
       />
@@ -51,7 +52,7 @@ export function OfficialCoverArtwork({
         }}
       >
         <img
-          src="/assets/logo-mara.png"
+          src={`${baseUrl}assets/logo-mara.png`}
           alt="Logo Rasmi MARA"
           className="max-h-full max-w-full object-contain"
         />
@@ -68,7 +69,7 @@ export function OfficialCoverArtwork({
         }}
       >
         <img
-          src="/assets/logo-mrsm.webp"
+          src={`${baseUrl}assets/logo-mrsm.webp`}
           alt="Logo Rasmi MRSM"
           className="max-h-full max-w-full object-contain"
         />

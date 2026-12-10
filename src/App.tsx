@@ -39,7 +39,7 @@ import {
 export function App() {
   return (
     <AppShellProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           {/* Portal Utama (Kulit Rasmi + Pilihan Peranan Berkawal) & Autentikasi */}
           <Route path="/" element={<LandingPage />} />

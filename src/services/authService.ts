@@ -210,7 +210,7 @@ export const authService = {
     const client = requireSupabaseClient();
     const email = resolveLoginEmail(identifier);
     await client.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/log-masuk`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}log-masuk`,
     });
 
     // Seksyen 6.3: Jangan dedahkan sama ada akaun wujud dalam mesej ralat

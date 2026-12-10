@@ -6,17 +6,27 @@ interface OfficialLogoSlotProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+const BASE_URL = import.meta.env.BASE_URL;
+
 const LOGO_META: Record<
   'MARA' | 'MRSM',
   { sources: string[]; label: string; alt: string }
 > = {
   MARA: {
-    sources: ['/assets/logo-mara.png', '/assets/logo-mara.webp', '/assets/logo-mara.svg'],
+    sources: [
+      `${BASE_URL}assets/logo-mara.png`,
+      `${BASE_URL}assets/logo-mara.webp`,
+      `${BASE_URL}assets/logo-mara.svg`,
+    ],
     label: 'LOGO RASMI MARA',
     alt: 'Logo Rasmi Majlis Amanah Rakyat (MARA)',
   },
   MRSM: {
-    sources: ['/assets/logo-mrsm.webp', '/assets/logo-mrsm.png', '/assets/logo-mrsm.svg'],
+    sources: [
+      `${BASE_URL}assets/logo-mrsm.webp`,
+      `${BASE_URL}assets/logo-mrsm.png`,
+      `${BASE_URL}assets/logo-mrsm.svg`,
+    ],
     label: 'LOGO RASMI MRSM',
     alt: 'Logo Rasmi Maktab Rendah Sains MARA (MRSM)',
   },
