@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  ExternalLink,
   Info,
   Paperclip,
   Printer,
@@ -51,10 +52,19 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
       ? parsed
       : 1;
 
-  const { activeSemester, coverIdentity, getRecord, updateRecord } = useAppShell();
+  const {
+    activeSemester,
+    activeBookId,
+    themeIdBySequence,
+    reloadSemesterRecords,
+    coverIdentity,
+    getRecord,
+    updateRecord,
+  } = useAppShell();
   const record = getRecord(sequenceNo);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
 
   const isStatusLocked = !RECORD_STATUS_META[record.status].isStudentEditable;
@@ -103,29 +113,67 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
 
   const handleSaveDraftClick = async () => {
     setSaveState('saving');
-    const res = await recordService.saveDraft(record.id ?? 'pending-book', record);
-    if (res.error) {
+    setActionNotice(null);
+    const res = await recordService.saveOrCreateDraft({
+      bookId: activeBookId,
+      record,
+      themeIdBySequence,
+    });
+    if (res.error || !res.data) {
       setSaveState('error');
-      setActionNotice(res.error);
-    } else {
-      setSaveState('saved');
-      setActionNotice(null);
+      setActionNotice(res.error ?? 'Gagal menyimpan draf.');
+      return;
     }
+
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      id: res.data!.recordId,
+    }));
+    setSaveState('saved');
+    setLastSavedAt(
+      new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })
+    );
+    setActionNotice('Draf rekod bacaan berjaya disimpan ke pangkalan data Supabase.');
   };
 
   const handleConfirmSubmit = async () => {
     setSubmitDialogOpen(false);
+    setActionNotice(null);
+
     if (!record.readingDate || !record.themeSequenceNo || !record.materialTitle.trim()) {
       setActionNotice(
         'Sila lengkapkan medan wajib (Tarikh, Tema dan Tajuk Bahan) sebelum menghantar untuk semakan guru.'
       );
       return;
     }
-    const res = await recordService.submitForReview(record.id ?? 'pending-record');
+
+    setSaveState('saving');
+    const saved = await recordService.saveOrCreateDraft({
+      bookId: activeBookId,
+      record,
+      themeIdBySequence,
+    });
+    if (saved.error || !saved.data) {
+      setSaveState('error');
+      setActionNotice(saved.error ?? 'Gagal menyimpan rekod sebelum penghantaran.');
+      return;
+    }
+
+    const res = await recordService.submitForReview(saved.data.recordId);
+    if (res.error) {
+      setSaveState('error');
+      setActionNotice(res.error);
+      return;
+    }
+
+    setSaveState('saved');
+    await reloadSemesterRecords();
     setActionNotice(
-      res.error ?? 'Rekod telah dihantar kepada guru untuk semakan.'
+      'Rekod bacaan berjaya dihantar kepada guru untuk semakan dan perakuan digital.'
     );
   };
+
+  const sourceLooksLikeUrl = /^https?:\/\/\S+$/i.test(record.sourceOther.trim());
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -158,7 +206,11 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
                 )}
               </select>
             </div>
-            <SaveIndicator state={saveState} onRetry={handleSaveDraftClick} />
+            <SaveIndicator
+              state={saveState}
+              lastSavedAt={lastSavedAt}
+              onRetry={handleSaveDraftClick}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -279,12 +331,12 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
               />
             </div>
 
-            <div className={record.sourceType === 'other' ? 'sm:col-span-5' : 'sm:col-span-12'}>
+            <div className="sm:col-span-5">
               <label
                 htmlFor="rec-source-type"
                 className="block text-xs font-bold uppercase tracking-wide text-[#102A43] mb-1.5"
               >
-                SUMBER
+                SUMBER (KATEGORI BAHAN)
               </label>
               <select
                 id="rec-source-type"
@@ -294,7 +346,6 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
                   updateRecord(sequenceNo, (prev) => ({
                     ...prev,
                     sourceType: e.target.value as ReadingSourceType | '',
-                    sourceOther: e.target.value === 'other' ? prev.sourceOther : '',
                   }))
                 }
                 className="book-input"
@@ -308,30 +359,45 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
               </select>
             </div>
 
-            {record.sourceType === 'other' && (
-              <div className="sm:col-span-7">
+            <div className="sm:col-span-7">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
-                  htmlFor="rec-source-other"
-                  className="block text-xs font-bold uppercase tracking-wide text-[#102A43] mb-1.5"
+                  htmlFor="rec-source-detail"
+                  className="block text-xs font-bold uppercase tracking-wide text-[#102A43]"
                 >
-                  NYATAKAN SUMBER LAIN
+                  NAMA SUMBER / URL SUMBER (BAHAN DALAM TALIAN)
                 </label>
-                <input
-                  id="rec-source-other"
-                  type="text"
-                  readOnly={isReadOnly}
-                  value={record.sourceOther}
-                  onChange={(e) =>
-                    updateRecord(sequenceNo, (prev) => ({
-                      ...prev,
-                      sourceOther: e.target.value,
-                    }))
-                  }
-                  placeholder="Nyatakan jenis dan nama sumber bahan bacaan…"
-                  className="book-input"
-                />
+                {sourceLooksLikeUrl && (
+                  <a
+                    href={record.sourceOther.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="no-print inline-flex items-center gap-1 text-[11px] font-bold text-[#087A55] hover:underline"
+                  >
+                    Buka Pautan
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
               </div>
-            )}
+              <input
+                id="rec-source-detail"
+                type="text"
+                readOnly={isReadOnly}
+                value={record.sourceOther}
+                onChange={(e) =>
+                  updateRecord(sequenceNo, (prev) => ({
+                    ...prev,
+                    sourceOther: e.target.value,
+                  }))
+                }
+                placeholder={
+                  record.sourceType === 'akhbar_digital'
+                    ? 'Contoh: Berita Harian Online atau https://www.bharian.com.my/...'
+                    : 'Catat nama akhbar, majalah, buku, penerbit atau URL sumber dalam talian…'
+                }
+                className="book-input"
+              />
+            </div>
           </div>
         </section>
 

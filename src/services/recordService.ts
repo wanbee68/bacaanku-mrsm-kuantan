@@ -1,9 +1,24 @@
+import { getThemeNameBySequence } from '../constants/dskpThemes';
 import { isSupabaseConfigured, requireSupabaseClient } from '../lib/supabase';
 import type {
   ReadingRecordRow,
+  RecordReviewRow,
+  SemesterNumber,
+  SessionFocusInput,
   SessionReadingRecord,
+  SessionVocabularyInput,
+  ThemeRow,
 } from '../types/database';
 import type { ServiceResult } from './authService';
+
+export interface LoadedSemesterBookPayload {
+  bookId: string | null;
+  academicYearId: string | null;
+  academicYearLabel: string;
+  semesterId: string | null;
+  themeIdBySequence: Record<number, string>;
+  records: SessionReadingRecord[];
+}
 
 /**
  * Servis pengurusan rekod bacaan menggunakan PostgreSQL Supabase & RPC server-side.
@@ -25,6 +40,218 @@ export const recordService = {
 
     if (error) return { data: null, error: error.message };
     return { data: (data ?? []) as ReadingRecordRow[], error: null };
+  },
+
+  /**
+   * Memuatkan buku rekod rasmi pelajar bagi Semester 1 / Semester 2 berserta semua rekod,
+   * Fokus 1 & 2 (5 isi setiap satu), 5 kosa kata, lampiran dan sejarah semakan guru.
+   */
+  async loadSemesterBookData(
+    studentId: string,
+    semesterNumber: SemesterNumber
+  ): Promise<ServiceResult<LoadedSemesterBookPayload>> {
+    if (!isSupabaseConfigured) {
+      return { data: null, error: null, notConfigured: true };
+    }
+
+    const client = requireSupabaseClient();
+
+    // 1. Muatkan tema rasmi & tahun akademik aktif
+    const [themesRes, yearsRes] = await Promise.all([
+      client.from('themes').select('*').eq('is_active', true).order('sequence_no'),
+      client
+        .from('academic_years')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]);
+
+    if (themesRes.error) return { data: null, error: themesRes.error.message };
+    if (yearsRes.error) return { data: null, error: yearsRes.error.message };
+
+    const themes = (themesRes.data ?? []) as ThemeRow[];
+    const themeIdBySequence: Record<number, string> = {};
+    const themeSeqById: Record<string, number> = {};
+    for (const t of themes) {
+      themeIdBySequence[t.sequence_no] = t.id;
+      themeSeqById[t.id] = t.sequence_no;
+    }
+
+    const activeYear = yearsRes.data?.[0] as { id: string; label: string } | undefined;
+    if (!activeYear) {
+      return {
+        data: {
+          bookId: null,
+          academicYearId: null,
+          academicYearLabel: '2027',
+          semesterId: null,
+          themeIdBySequence,
+          records: [],
+        },
+        error: null,
+      };
+    }
+
+    // 2. Cari semester sasaran bagi tahun aktif
+    const { data: semRow, error: semErr } = await client
+      .from('semesters')
+      .select('id, semester_number')
+      .eq('academic_year_id', activeYear.id)
+      .eq('semester_number', semesterNumber)
+      .maybeSingle<{ id: string; semester_number: number }>();
+
+    if (semErr || !semRow) {
+      return {
+        data: {
+          bookId: null,
+          academicYearId: activeYear.id,
+          academicYearLabel: activeYear.label,
+          semesterId: null,
+          themeIdBySequence,
+          records: [],
+        },
+        error: semErr?.message ?? null,
+      };
+    }
+
+    // 3. Dapatkan atau wujudkan buku rekod pelajar bagi semester tersebut
+    let { data: bookRow } = await client
+      .from('reading_books')
+      .select('id')
+      .eq('student_id', studentId)
+      .eq('academic_year_id', activeYear.id)
+      .eq('semester_id', semRow.id)
+      .maybeSingle<{ id: string }>();
+
+    if (!bookRow) {
+      const { data: createdBook } = await client
+        .from('reading_books')
+        .insert({
+          student_id: studentId,
+          academic_year_id: activeYear.id,
+          semester_id: semRow.id,
+          capacity: 100,
+          status: 'active',
+        })
+        .select('id')
+        .maybeSingle<{ id: string }>();
+      bookRow = createdBook ?? null;
+    }
+
+    if (!bookRow) {
+      return {
+        data: {
+          bookId: null,
+          academicYearId: activeYear.id,
+          academicYearLabel: activeYear.label,
+          semesterId: semRow.id,
+          themeIdBySequence,
+          records: [],
+        },
+        error: null,
+      };
+    }
+
+    // 4. Muatkan semua rekod bacaan beserta fokus, isi, kosa kata & ulasan guru
+    const { data: rawRecords, error: recErr } = await client
+      .from('reading_records')
+      .select(
+        `
+        *,
+        reading_focus (
+          focus_number,
+          focus_title,
+          reading_focus_items ( item_number, content )
+        ),
+        vocabulary_items ( item_number, word_or_phrase, meaning ),
+        record_reviews ( * )
+      `
+      )
+      .eq('reading_book_id', bookRow.id)
+      .is('deleted_at', null)
+      .order('sequence_no', { ascending: true });
+
+    if (recErr) return { data: null, error: recErr.message };
+
+    const mapped: SessionReadingRecord[] = (rawRecords ?? []).map(
+      (row: Record<string, unknown>) => {
+        const rec = row as unknown as ReadingRecordRow;
+        const focusRows = (row.reading_focus ?? []) as Array<{
+          focus_number: number;
+          focus_title: string;
+          reading_focus_items?: Array<{ item_number: number; content: string }>;
+        }>;
+        const vocabRows = (row.vocabulary_items ?? []) as Array<{
+          item_number: number;
+          word_or_phrase: string;
+          meaning: string;
+        }>;
+        const reviewRows = ((row.record_reviews ?? []) as RecordReviewRow[]).sort((a, b) =>
+          b.created_at.localeCompare(a.created_at)
+        );
+
+        const buildFocus = (num: 1 | 2): SessionFocusInput => {
+          const found = focusRows.find((f) => f.focus_number === num);
+          const items: [string, string, string, string, string] = ['', '', '', '', ''];
+          for (const it of found?.reading_focus_items ?? []) {
+            if (it.item_number >= 1 && it.item_number <= 5) {
+              items[it.item_number - 1] = it.content ?? '';
+            }
+          }
+          return {
+            focusNumber: num,
+            focusTitle: found?.focus_title ?? '',
+            items,
+          };
+        };
+
+        const buildVocab = (): SessionReadingRecord['vocabularies'] => {
+          const arr: SessionVocabularyInput[] = [1, 2, 3, 4, 5].map((n) => {
+            const found = vocabRows.find((v) => v.item_number === n);
+            return {
+              itemNumber: n as 1 | 2 | 3 | 4 | 5,
+              wordOrPhrase: found?.word_or_phrase ?? '',
+              meaning: found?.meaning ?? '',
+            };
+          });
+          return arr as SessionReadingRecord['vocabularies'];
+        };
+
+        const seqTheme = rec.theme_id ? (themeSeqById[rec.theme_id] ?? '') : '';
+
+        return {
+          id: rec.id,
+          sequenceNo: rec.sequence_no,
+          readingDate: rec.reading_date ?? '',
+          themeSequenceNo: seqTheme,
+          themeNameSnapshot:
+            rec.theme_name_snapshot ??
+            (seqTheme !== '' ? getThemeNameBySequence(seqTheme) : ''),
+          materialTitle: rec.material_title ?? '',
+          sourceType: rec.source_type ?? '',
+          sourceOther: rec.source_other ?? '',
+          status: rec.status,
+          submittedAt: rec.submitted_at,
+          focuses: [buildFocus(1), buildFocus(2)],
+          vocabularies: buildVocab(),
+          attachments: [],
+          reviews: reviewRows,
+        };
+      }
+    );
+
+    return {
+      data: {
+        bookId: bookRow.id,
+        academicYearId: activeYear.id,
+        academicYearLabel: activeYear.label,
+        semesterId: semRow.id,
+        themeIdBySequence,
+        records: mapped,
+      },
+      error: null,
+    };
   },
 
   async createRecord(params: {
@@ -60,36 +287,77 @@ export const recordService = {
   },
 
   /**
-   * Menyimpan rekod bacaan lengkap termasuk Fokus 1, Fokus 2 (5 isi setiap satu)
-   * dan 5 Kosa Kata ke jadual normalisasi Supabase (`reading_records`, `reading_focus`,
-   * `reading_focus_items`, `vocabulary_items`).
+   * Mencipta (jika belum wujud) dan menyimpan rekod bacaan lengkap termasuk
+   * Nama Sumber / URL (`source_other`), Fokus 1 & 2 (5 isi setiap satu) dan 5 Kosa Kata.
    */
-  async saveDraft(
-    recordId: string,
-    record: SessionReadingRecord
-  ): Promise<ServiceResult<{ recordId: string }>> {
+  async saveOrCreateDraft(params: {
+    bookId: string | null;
+    record: SessionReadingRecord;
+    themeIdBySequence: Record<number, string>;
+  }): Promise<ServiceResult<{ recordId: string; sequenceNo: number }>> {
     if (!isSupabaseConfigured) {
       return {
         data: null,
         error:
-          'Sambungan Supabase belum dikonfigurasikan (.env). Penyimpanan kekal ke PostgreSQL akan aktif sebaik sahaja VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY ditetapkan.',
+          'Sambungan Supabase belum dikonfigurasikan (.env). Penyimpanan kekal ke PostgreSQL memerlukan sambungan Supabase.',
         notConfigured: true,
       };
     }
 
+    const { bookId, record, themeIdBySequence } = params;
+    const themeId =
+      record.themeSequenceNo !== ''
+        ? themeIdBySequence[record.themeSequenceNo] ?? null
+        : null;
+    const themeSnapshot =
+      record.themeSequenceNo !== ''
+        ? getThemeNameBySequence(record.themeSequenceNo)
+        : null;
+    const cleanSourceDetail = record.sourceOther.trim() || null;
+
+    let targetRecordId = record.id;
+    let allocatedSeq = record.sequenceNo;
+
+    if (!targetRecordId) {
+      if (!bookId) {
+        return {
+          data: null,
+          error:
+            'Buku rekod semester anda belum dimuatkan. Sila log masuk sebagai pelajar aktif dan muat semula halaman.',
+        };
+      }
+      const created = await this.createRecord({
+        bookId,
+        readingDate: record.readingDate,
+        themeId,
+        materialTitle: record.materialTitle,
+        sourceType: record.sourceType,
+        sourceOther: cleanSourceDetail,
+      });
+      if (created.error || !created.data) {
+        return {
+          data: null,
+          error: created.error ?? 'Gagal mencipta rekod bacaan baharu.',
+        };
+      }
+      targetRecordId = created.data.id;
+      allocatedSeq = created.data.sequence_no;
+    }
+
     const client = requireSupabaseClient();
 
-    // 1. Kemas kini baris utama reading_records
+    // 1. Kemas kini baris utama reading_records (termasuk Nama Sumber / URL dalam source_other)
     const { error: recErr } = await client
       .from('reading_records')
       .update({
         reading_date: record.readingDate || null,
-        theme_name_snapshot: record.themeNameSnapshot || null,
+        theme_id: themeId,
+        theme_name_snapshot: themeSnapshot,
         material_title: record.materialTitle,
         source_type: record.sourceType,
-        source_other: record.sourceType === 'other' ? record.sourceOther : null,
+        source_other: cleanSourceDetail,
       })
-      .eq('id', recordId);
+      .eq('id', targetRecordId);
 
     if (recErr) {
       return { data: null, error: recErr.message };
@@ -101,7 +369,7 @@ export const recordService = {
         .from('reading_focus')
         .upsert(
           {
-            reading_record_id: recordId,
+            reading_record_id: targetRecordId,
             focus_number: focus.focusNumber,
             focus_title: focus.focusTitle,
           },
@@ -134,7 +402,7 @@ export const recordService = {
 
     // 3. Upsert 5 kosa kata sukar & maksud
     const vocabPayload = record.vocabularies.map((v) => ({
-      reading_record_id: recordId,
+      reading_record_id: targetRecordId,
       item_number: v.itemNumber,
       word_or_phrase: v.wordOrPhrase,
       meaning: v.meaning,
@@ -148,7 +416,7 @@ export const recordService = {
       return { data: null, error: vocabErr.message };
     }
 
-    return { data: { recordId }, error: null };
+    return { data: { recordId: targetRecordId, sequenceNo: allocatedSeq }, error: null };
   },
 
   async submitForReview(

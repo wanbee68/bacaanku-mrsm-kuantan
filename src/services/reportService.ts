@@ -9,6 +9,7 @@ export interface ExportableReportRow {
   themeName: string;
   materialTitle: string;
   sourceType: string;
+  sourceDetail?: string;
   statusLabel: string;
   submittedAt: string;
 }
@@ -33,7 +34,8 @@ export function downloadRecordsCsv(
     'Tarikh Bacaan',
     'Tema DSKP',
     'Tajuk Bahan',
-    'Sumber',
+    'Kategori Sumber',
+    'Nama Sumber / URL',
     'Status Pengesahan',
     'Masa Hantar',
   ];
@@ -49,6 +51,7 @@ export function downloadRecordsCsv(
         r.themeName,
         r.materialTitle,
         r.sourceType,
+        r.sourceDetail ?? '',
         r.statusLabel,
         r.submittedAt,
       ]
@@ -83,7 +86,8 @@ export function mapReadingRecordsForExport(
     readingDate: rec.reading_date ?? '',
     themeName: rec.theme_name_snapshot ?? '',
     materialTitle: rec.material_title,
-    sourceType: rec.source_type === 'other' ? rec.source_other ?? 'Lain-lain' : rec.source_type,
+    sourceType: rec.source_type,
+    sourceDetail: rec.source_other ?? '',
     statusLabel: RECORD_STATUS_META[rec.status].label,
     submittedAt: rec.submitted_at ?? '',
   }));

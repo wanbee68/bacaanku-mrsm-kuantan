@@ -378,7 +378,25 @@ export function TeacherStudentsPage() {
                         <p className="text-xs text-[#657786]">
                           Tarikh: {rec.reading_date ?? '—'} · Tema:{' '}
                           {rec.theme_name_snapshot ?? '—'}
+                          {rec.source_type ? ` · Sumber: ${rec.source_type}` : ''}
                         </p>
+                        {rec.source_other && (
+                          <p className="text-xs text-[#102A43]">
+                            <strong>Nama / URL Sumber:</strong>{' '}
+                            {/^https?:\/\/\S+$/i.test(rec.source_other.trim()) ? (
+                              <a
+                                href={rec.source_other.trim()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-[#087A55] underline break-all"
+                              >
+                                {rec.source_other.trim()}
+                              </a>
+                            ) : (
+                              rec.source_other
+                            )}
+                          </p>
+                        )}
 
                         <div className="pt-2 border-t border-slate-100 space-y-2">
                           <textarea

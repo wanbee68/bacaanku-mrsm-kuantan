@@ -3,6 +3,7 @@ import { DEFAULT_ACADEMIC_YEAR } from '../constants/classes';
 import { getThemeNameBySequence } from '../constants/dskpThemes';
 import { MAX_RECORDS_PER_SEMESTER } from '../constants/readingSources';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { recordService } from '../services/recordService';
 import type {
   AttachmentType,
   BookCoverIdentity,
@@ -59,6 +60,9 @@ interface AppShellContextValue {
   setPreviewRole: (role: UserRoleCode) => void;
   activeSemester: SemesterNumber;
   setActiveSemester: (semester: SemesterNumber) => void;
+  activeBookId: string | null;
+  themeIdBySequence: Record<number, string>;
+  reloadSemesterRecords: () => Promise<void>;
   coverIdentity: BookCoverIdentity;
   updateCoverIdentity: (patch: Partial<BookCoverIdentity>) => void;
   recordsBySemester: Record<SemesterNumber, Record<number, SessionReadingRecord>>;
@@ -102,6 +106,8 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
   const [previewRole, setPreviewRole] = useState<UserRoleCode>('student');
   const [activeSemester, setActiveSemester] = useState<SemesterNumber>(1);
+  const [activeBookId, setActiveBookId] = useState<string | null>(null);
+  const [themeIdBySequence, setThemeIdBySequence] = useState<Record<number, string>>({});
   const [coverIdentity, setCoverIdentity] = useState<BookCoverIdentity>({
     fullName: '',
     nickname: '',
@@ -138,25 +144,28 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const { data: profile } = await supabase
+      const { data: profileRow } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, classes(name)')
         .eq('id', user.id)
-        .maybeSingle<ProfileRow>();
+        .maybeSingle<ProfileRow & { classes?: { name?: string } | null }>();
 
-      if (profile) {
-        if (profile.account_status !== 'active') {
+      if (profileRow) {
+        if (profileRow.account_status !== 'active') {
           await supabase.auth.signOut();
           setAuthProfile(null);
           return;
         }
-        setAuthProfile(profile);
-        setPreviewRole(profile.role);
+        setAuthProfile(profileRow);
+        setPreviewRole(profileRow.role);
         setCoverIdentity((prev) => ({
           ...prev,
-          fullName: profile.full_name,
-          nickname: profile.username,
-          formLevel: profile.form_level ? `Tingkatan ${profile.form_level}` : prev.formLevel,
+          fullName: profileRow.full_name,
+          nickname: profileRow.username,
+          className: profileRow.classes?.name ?? prev.className,
+          formLevel: profileRow.form_level
+            ? `Tingkatan ${profileRow.form_level}`
+            : prev.formLevel,
         }));
       }
     } finally {
@@ -176,6 +185,36 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const reloadSemesterRecords = async () => {
+    if (!supabase || !authProfile) return;
+    const res = await recordService.loadSemesterBookData(authProfile.id, activeSemester);
+    if (!res.data) return;
+
+    setActiveBookId(res.data.bookId);
+    setThemeIdBySequence(res.data.themeIdBySequence);
+    setCoverIdentity((prev) => ({
+      ...prev,
+      academicYear: res.data?.academicYearLabel ?? prev.academicYear,
+    }));
+
+    setRecordsBySemester((prev) => {
+      const fresh = createInitialSemesterRecords();
+      for (const rec of res.data!.records) {
+        if (rec.sequenceNo >= 1 && rec.sequenceNo <= MAX_RECORDS_PER_SEMESTER) {
+          fresh[rec.sequenceNo] = rec;
+        }
+      }
+      return {
+        ...prev,
+        [activeSemester]: fresh,
+      };
+    });
+  };
+
+  useEffect(() => {
+    void reloadSemesterRecords();
+  }, [authProfile?.id, activeSemester]);
 
   useEffect(() => {
     const urls = objectUrlsRef.current;
@@ -359,6 +398,9 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     setPreviewRole,
     activeSemester,
     setActiveSemester: handleSetActiveSemester,
+    activeBookId,
+    themeIdBySequence,
+    reloadSemesterRecords,
     coverIdentity,
     updateCoverIdentity,
     recordsBySemester,
