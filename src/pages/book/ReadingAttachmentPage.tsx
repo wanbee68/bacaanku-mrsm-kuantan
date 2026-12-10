@@ -6,8 +6,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  CheckCircle2,
   FileText,
   Info,
+  Loader2,
   Maximize2,
   RefreshCw,
   Trash2,
@@ -27,7 +29,14 @@ import {
   validateAttachmentFile,
 } from '../../constants/readingSources';
 import { useAppShell } from '../../context/AppShellContext';
-import type { AttachmentType, BookPageMode } from '../../types/database';
+import { isSupabaseConfigured } from '../../lib/supabase';
+import { attachmentService } from '../../services/attachmentService';
+import { recordService } from '../../services/recordService';
+import type {
+  AttachmentType,
+  BookPageMode,
+  SessionAttachmentItem,
+} from '../../types/database';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -44,7 +53,8 @@ interface ReadingAttachmentPageProps {
  * Menepati docs/BACAANKU_UI_DESIGN_GUIDELINES.md Seksyen 8.1–8.4:
  * - Bingkai dokumen rasmi besar seperti buku asal
  * - Jenis fail disahkan: PDF atau JPEG sahaja, maksimum 100 MB
- * - Modal perbesar imej + kunci status mengikut aliran kerja
+ * - Muat naik terus ke bucket private Supabase Storage (`reading-evidence`)
+ * - Pratonton menggunakan signed URL berjangka pendek + modal perbesar imej
  */
 export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPageProps) {
   const { recordNumber: rawParam } = useParams();
@@ -56,20 +66,23 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
       : 1;
 
   const {
+    authProfile,
     activeSemester,
+    activeBookId,
+    activeAcademicYearId,
+    activeSemesterId,
+    themeIdBySequence,
     coverIdentity,
     getRecord,
-    addSessionAttachments,
-    updateAttachmentMeta,
-    reorderAttachment,
-    removeAttachment,
-    replaceAttachmentFile,
+    updateRecord,
   } = useAppShell();
 
   const record = getRecord(sequenceNo);
   const [defaultAttachmentType, setDefaultAttachmentType] =
     useState<AttachmentType>('newspaper');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -79,11 +92,38 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
   const pageNumber = sequenceNo * 2;
   const linkedThemeName = getThemeNameBySequence(record.themeSequenceNo);
 
-  const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
+  /** Pastikan rekod bacaan induk wujud dalam Supabase sebelum mengikat fail lampiran */
+  const ensureParentRecordId = async (): Promise<string | null> => {
+    if (record.id) return record.id;
+
+    const saved = await recordService.saveOrCreateDraft({
+      bookId: activeBookId,
+      record,
+      themeIdBySequence,
+    });
+
+    if (saved.error || !saved.data) {
+      setValidationError(
+        saved.error ??
+          'Gagal mewujudkan rekod bacaan induk sebelum muat naik lampiran.'
+      );
+      return null;
+    }
+
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      id: saved.data!.recordId,
+    }));
+    return saved.data.recordId;
+  };
+
+  const handleFilesSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
 
     setValidationError(null);
+    setSuccessNotice(null);
+
     const validFiles: File[] = [];
     const errors: string[] = [];
 
@@ -96,30 +136,215 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
       }
     });
 
+    e.target.value = '';
+
     if (errors.length > 0) {
       setValidationError(errors.join(' '));
     }
-    if (validFiles.length > 0) {
-      addSessionAttachments(sequenceNo, validFiles, defaultAttachmentType);
+    if (validFiles.length === 0) return;
+
+    if (!isSupabaseConfigured || !authProfile || !activeAcademicYearId || !activeSemesterId) {
+      setValidationError(
+        'Sila pastikan anda telah log masuk menggunakan akaun pelajar aktif sebelum memuat naik bukti bacaan ke Supabase Storage.'
+      );
+      return;
     }
 
-    e.target.value = '';
+    setBusyLabel(`Menyediakan Rekod #${formatRecordNumber(sequenceNo)}…`);
+    const readingRecordId = await ensureParentRecordId();
+    if (!readingRecordId) {
+      setBusyLabel(null);
+      return;
+    }
+
+    const uploadedItems: SessionAttachmentItem[] = [];
+    const uploadErrors: string[] = [];
+    let nextOrder = record.attachments.length;
+
+    for (let i = 0; i < validFiles.length; i += 1) {
+      const file = validFiles[i];
+      nextOrder += 1;
+      setBusyLabel(
+        `Memuat naik fail ${i + 1} daripada ${validFiles.length}: ${file.name}…`
+      );
+      const res = await attachmentService.uploadEvidence({
+        studentId: authProfile.id,
+        academicYearId: activeAcademicYearId,
+        semesterId: activeSemesterId,
+        readingRecordId,
+        file,
+        attachmentType: defaultAttachmentType,
+        displayOrder: nextOrder,
+      });
+
+      if (res.error || !res.data) {
+        uploadErrors.push(`Gagal memuat naik "${file.name}": ${res.error ?? 'Ralat tidak diketahui.'}`);
+      } else {
+        uploadedItems.push({
+          id: res.data.id,
+          sequenceNo,
+          storagePath: res.data.storage_path,
+          originalFilename: res.data.original_filename,
+          mimeType: res.data.mime_type,
+          fileSizeBytes: res.data.file_size_bytes,
+          attachmentType: res.data.attachment_type,
+          previewUrl: res.data.signed_url,
+          displayOrder: res.data.display_order,
+        });
+      }
+    }
+
+    setBusyLabel(null);
+
+    if (uploadedItems.length > 0) {
+      updateRecord(sequenceNo, (prev) => ({
+        ...prev,
+        attachments: [...prev.attachments, ...uploadedItems],
+      }));
+      setSuccessNotice(
+        `${uploadedItems.length} fail bukti bacaan berjaya dimuat naik dan disimpan kekal dalam storan peribadi Supabase (reading-evidence).`
+      );
+    }
+
+    if (uploadErrors.length > 0) {
+      setValidationError(
+        [...errors, ...uploadErrors].join(' ')
+      );
+    }
   };
 
-  const handleReplaceInput = (
+  const handleAttachmentTypeChange = async (
     attachmentId: string,
+    nextType: AttachmentType
+  ) => {
+    setValidationError(null);
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      attachments: prev.attachments.map((item) =>
+        item.id === attachmentId ? { ...item, attachmentType: nextType } : item
+      ),
+    }));
+
+    const res = await attachmentService.updateAttachmentType(attachmentId, nextType);
+    if (res.error) {
+      setValidationError(`Gagal mengemas kini jenis bukti: ${res.error}`);
+    }
+  };
+
+  const handleReorder = async (attachmentId: string, direction: 'up' | 'down') => {
+    const idx = record.attachments.findIndex((a) => a.id === attachmentId);
+    if (idx === -1) return;
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= record.attachments.length) return;
+
+    const reordered = [...record.attachments];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(targetIdx, 0, moved);
+    const normalized = reordered.map((item, i) => ({
+      ...item,
+      displayOrder: i + 1,
+    }));
+
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      attachments: normalized,
+    }));
+
+    const res = await attachmentService.updateDisplayOrders(
+      normalized.map((item) => item.id)
+    );
+    if (res.error) {
+      setValidationError(`Gagal menyimpan susunan baharu: ${res.error}`);
+    }
+  };
+
+  const handleRemove = async (item: SessionAttachmentItem) => {
+    setValidationError(null);
+    setSuccessNotice(null);
+    setBusyLabel(`Memadam lampiran "${item.originalFilename}"…`);
+    const res = await attachmentService.deleteAttachment(item.id, item.storagePath);
+    setBusyLabel(null);
+
+    if (res.error) {
+      setValidationError(`Gagal membuang lampiran: ${res.error}`);
+      return;
+    }
+
+    const remaining = record.attachments
+      .filter((a) => a.id !== item.id)
+      .map((a, i) => ({ ...a, displayOrder: i + 1 }));
+
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      attachments: remaining,
+    }));
+
+    if (remaining.length > 0) {
+      await attachmentService.updateDisplayOrders(remaining.map((a) => a.id));
+    }
+    setSuccessNotice(`Lampiran "${item.originalFilename}" telah dipadam daripada storan.`);
+  };
+
+  const handleReplaceInput = async (
+    oldItem: SessionAttachmentItem,
     e: ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
     setValidationError(null);
+    setSuccessNotice(null);
     const err = validateAttachmentFile(file);
     if (err) {
       setValidationError(err);
-    } else {
-      replaceAttachmentFile(sequenceNo, attachmentId, file);
+      return;
     }
-    e.target.value = '';
+
+    if (!authProfile || !activeAcademicYearId || !activeSemesterId || !record.id) {
+      setValidationError('Sesi pengguna atau rekod induk tidak tersedia untuk mengganti fail.');
+      return;
+    }
+
+    setBusyLabel(`Menggantikan fail dengan "${file.name}"…`);
+    const uploadRes = await attachmentService.uploadEvidence({
+      studentId: authProfile.id,
+      academicYearId: activeAcademicYearId,
+      semesterId: activeSemesterId,
+      readingRecordId: record.id,
+      file,
+      attachmentType: oldItem.attachmentType,
+      displayOrder: oldItem.displayOrder,
+    });
+
+    if (uploadRes.error || !uploadRes.data) {
+      setBusyLabel(null);
+      setValidationError(`Gagal memuat naik fail gantian: ${uploadRes.error ?? ''}`);
+      return;
+    }
+
+    await attachmentService.deleteAttachment(oldItem.id, oldItem.storagePath);
+    setBusyLabel(null);
+
+    const replacement: SessionAttachmentItem = {
+      id: uploadRes.data.id,
+      sequenceNo,
+      storagePath: uploadRes.data.storage_path,
+      originalFilename: uploadRes.data.original_filename,
+      mimeType: uploadRes.data.mime_type,
+      fileSizeBytes: uploadRes.data.file_size_bytes,
+      attachmentType: uploadRes.data.attachment_type,
+      previewUrl: uploadRes.data.signed_url,
+      displayOrder: oldItem.displayOrder,
+    };
+
+    updateRecord(sequenceNo, (prev) => ({
+      ...prev,
+      attachments: prev.attachments.map((a) =>
+        a.id === oldItem.id ? replacement : a
+      ),
+    }));
+    setSuccessNotice(`Lampiran berjaya digantikan dengan "${file.name}".`);
   };
 
   const nextRecordNumber = Math.min(MAX_RECORDS_PER_SEMESTER, sequenceNo + 1);
@@ -207,7 +432,11 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
             className="no-print mb-6 rounded-xl border-2 border-dashed border-[#087A55]/45 bg-[#F4F7F5] p-6 text-center"
           >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EDF7F3] text-[#087A55]">
-              <UploadCloud className="h-6 w-6" />
+              {busyLabel ? (
+                <Loader2 className="h-6 w-6 animate-spin" />
+              ) : (
+                <UploadCloud className="h-6 w-6" />
+              )}
             </div>
             <h2 className="mt-3 text-base font-bold text-[#102A43]">
               Tambah Lampiran Bukti Bacaan
@@ -228,6 +457,7 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                 </label>
                 <select
                   id="default-evidence-type"
+                  disabled={Boolean(busyLabel)}
                   value={defaultAttachmentType}
                   onChange={(e) =>
                     setDefaultAttachmentType(e.target.value as AttachmentType)
@@ -246,26 +476,46 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                 ref={fileInputRef}
                 type="file"
                 multiple
+                disabled={Boolean(busyLabel)}
                 accept={ALLOWED_ATTACHMENT_ACCEPT}
-                onChange={handleFilesSelected}
+                onChange={(e) => void handleFilesSelected(e)}
                 className="hidden"
               />
               <button
                 type="button"
+                disabled={Boolean(busyLabel)}
                 onClick={() => fileInputRef.current?.click()}
-                className="btn-primary"
+                className="btn-primary disabled:opacity-60"
               >
-                <UploadCloud className="h-4 w-4" />
-                Tambah Lampiran
+                {busyLabel ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <UploadCloud className="h-4 w-4" />
+                )}
+                {busyLabel ? 'Sedang Memuat Naik…' : 'Tambah Lampiran'}
               </button>
             </div>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#FDF8EC] border border-[#F2DC9B] px-3 py-1.5 text-[11px] text-[#975A16]">
-              <Info className="h-3.5 w-3.5 shrink-0 text-[#B7791F]" />
-              Fail sebenar akan disimpan dalam bucket peribadi Supabase Storage (
-              <code className="font-mono">reading-evidence</code>) dengan signed URL berjangka pendek.
-            </div>
+            {busyLabel ? (
+              <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#EDF7F3] border border-[#A5DFC9] px-3 py-1.5 text-xs font-semibold text-[#064B3B]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                <span>{busyLabel}</span>
+              </div>
+            ) : (
+              <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#FDF8EC] border border-[#F2DC9B] px-3 py-1.5 text-[11px] text-[#975A16]">
+                <Info className="h-3.5 w-3.5 shrink-0 text-[#B7791F]" />
+                Fail disimpan secara kekal dalam bucket peribadi Supabase Storage (
+                <code className="font-mono">reading-evidence</code>) dan hanya boleh dilihat oleh anda serta guru yang diberi akses.
+              </div>
+            )}
           </section>
+        )}
+
+        {successNotice && (
+          <div className="no-print mb-5 flex items-start gap-2 rounded-xl border border-[#A5DFC9] bg-[#EDF7F3] p-3.5 text-xs text-[#064B3B]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#087A55]" />
+            <span>{successNotice}</span>
+          </div>
         )}
 
         {validationError && (
@@ -310,7 +560,7 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                           #{idx + 1} · Rekod {formatRecordNumber(sequenceNo)}
                         </span>
 
-                        {!isPdf && (
+                        {!isPdf && item.previewUrl && (
                           <button
                             type="button"
                             onClick={() => setZoomedImageUrl(item.previewUrl)}
@@ -327,22 +577,32 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                             <p className="text-xs font-bold text-[#102A43] break-all max-w-[240px]">
                               {item.originalFilename}
                             </p>
-                            <a
-                              href={item.previewUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs font-semibold text-[#087A55] underline"
-                            >
-                              Buka Dokumen PDF
-                            </a>
+                            {item.previewUrl ? (
+                              <a
+                                href={item.previewUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs font-semibold text-[#087A55] underline"
+                              >
+                                Buka Dokumen PDF
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-[#657786]">
+                                Pautan pratonton sedang dimuatkan…
+                              </span>
+                            )}
                           </div>
-                        ) : (
+                        ) : item.previewUrl ? (
                           <img
                             src={item.previewUrl}
                             alt={item.originalFilename}
                             className="h-full w-full object-contain cursor-zoom-in"
                             onClick={() => setZoomedImageUrl(item.previewUrl)}
                           />
+                        ) : (
+                          <div className="p-4 text-center text-xs text-[#657786]">
+                            Pratonton imej tidak tersedia buat sementara waktu.
+                          </div>
                         )}
                       </div>
 
@@ -357,13 +617,14 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                         </div>
 
                         <select
-                          disabled={isReadOnly}
+                          disabled={isReadOnly || Boolean(busyLabel)}
                           aria-label={`Jenis bukti bagi ${item.originalFilename}`}
                           value={item.attachmentType}
                           onChange={(e) =>
-                            updateAttachmentMeta(sequenceNo, item.id, {
-                              attachmentType: e.target.value as AttachmentType,
-                            })
+                            void handleAttachmentTypeChange(
+                              item.id,
+                              e.target.value as AttachmentType
+                            )
                           }
                           className="book-input py-1.5 text-xs"
                         >
@@ -379,10 +640,8 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
-                                disabled={idx === 0}
-                                onClick={() =>
-                                  reorderAttachment(sequenceNo, item.id, 'up')
-                                }
+                                disabled={idx === 0 || Boolean(busyLabel)}
+                                onClick={() => void handleReorder(item.id, 'up')}
                                 title="Alih ke atas"
                                 className="rounded border border-[#D8E1E8] p-1.5 text-[#657786] hover:bg-[#F4F7F5] disabled:opacity-40"
                               >
@@ -390,10 +649,11 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                               </button>
                               <button
                                 type="button"
-                                disabled={idx === record.attachments.length - 1}
-                                onClick={() =>
-                                  reorderAttachment(sequenceNo, item.id, 'down')
+                                disabled={
+                                  idx === record.attachments.length - 1 ||
+                                  Boolean(busyLabel)
                                 }
+                                onClick={() => void handleReorder(item.id, 'down')}
                                 title="Alih ke bawah"
                                 className="rounded border border-[#D8E1E8] p-1.5 text-[#657786] hover:bg-[#F4F7F5] disabled:opacity-40"
                               >
@@ -407,15 +667,17 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
                                 Ganti
                                 <input
                                   type="file"
+                                  disabled={Boolean(busyLabel)}
                                   accept={ALLOWED_ATTACHMENT_ACCEPT}
-                                  onChange={(e) => handleReplaceInput(item.id, e)}
+                                  onChange={(e) => void handleReplaceInput(item, e)}
                                   className="hidden"
                                 />
                               </label>
                               <button
                                 type="button"
-                                onClick={() => removeAttachment(sequenceNo, item.id)}
-                                className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-[#C0392B] hover:bg-rose-100"
+                                disabled={Boolean(busyLabel)}
+                                onClick={() => void handleRemove(item)}
+                                className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-[#C0392B] hover:bg-rose-100 disabled:opacity-50"
                               >
                                 <Trash2 className="h-3 w-3" />
                                 Buang

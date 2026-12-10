@@ -109,16 +109,35 @@ export function getRecordPageLabel(num: number): string {
   return `${startPage}–${endPage}`;
 }
 
-export function validateAttachmentFile(file: File): string | null {
+export function resolveNormalizedAttachmentMime(
+  file: File
+): 'image/jpeg' | 'application/pdf' | null {
   const lowerName = file.name.toLowerCase();
-  const validExt =
-    lowerName.endsWith('.jpg') ||
-    lowerName.endsWith('.jpeg') ||
-    lowerName.endsWith('.pdf');
-  const allowed = ALLOWED_ATTACHMENT_MIME_TYPES as readonly string[];
+  const mime = (file.type || '').toLowerCase();
 
-  if (!allowed.includes(file.type) || !validExt) {
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) {
+    if (mime === '' || mime === 'image/jpeg' || mime === 'image/pjpeg') {
+      return 'image/jpeg';
+    }
+    return null;
+  }
+
+  if (lowerName.endsWith('.pdf')) {
+    if (mime === '' || mime === 'application/pdf') {
+      return 'application/pdf';
+    }
+    return null;
+  }
+
+  return null;
+}
+
+export function validateAttachmentFile(file: File): string | null {
+  if (!resolveNormalizedAttachmentMime(file)) {
     return `Fail "${file.name}" tidak dibenarkan. Hanya fail JPEG (.jpg/.jpeg) atau PDF (.pdf) sahaja dibenarkan.`;
+  }
+  if (file.size <= 0) {
+    return `Fail "${file.name}" kosong dan tidak boleh dimuat naik.`;
   }
   if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
     return `Fail "${file.name}" melebihi had maksimum ${MAX_ATTACHMENT_SIZE_MB} MB.`;

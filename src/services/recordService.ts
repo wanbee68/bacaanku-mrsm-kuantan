@@ -1,9 +1,12 @@
 import { getThemeNameBySequence } from '../constants/dskpThemes';
 import { isSupabaseConfigured, requireSupabaseClient } from '../lib/supabase';
+import { attachmentService } from './attachmentService';
 import type {
+  ReadingAttachmentRow,
   ReadingRecordRow,
   RecordReviewRow,
   SemesterNumber,
+  SessionAttachmentItem,
   SessionFocusInput,
   SessionReadingRecord,
   SessionVocabularyInput,
@@ -165,6 +168,7 @@ export const recordService = {
           reading_focus_items ( item_number, content )
         ),
         vocabulary_items ( item_number, word_or_phrase, meaning ),
+        reading_attachments ( * ),
         record_reviews ( * )
       `
       )
@@ -173,6 +177,18 @@ export const recordService = {
       .order('sequence_no', { ascending: true });
 
     if (recErr) return { data: null, error: recErr.message };
+
+    // Kumpulkan semua laluan storan lampiran untuk jana signed URL secara berkelompok
+    const allAttachmentPaths: string[] = [];
+    for (const row of (rawRecords ?? []) as Array<Record<string, unknown>>) {
+      const attRows = (row.reading_attachments ?? []) as ReadingAttachmentRow[];
+      for (const att of attRows) {
+        if (!att.deleted_at && att.storage_path) {
+          allAttachmentPaths.push(att.storage_path);
+        }
+      }
+    }
+    const signedUrlMap = await attachmentService.createSignedPreviewUrlMap(allAttachmentPaths);
 
     const mapped: SessionReadingRecord[] = (rawRecords ?? []).map(
       (row: Record<string, unknown>) => {
@@ -187,6 +203,9 @@ export const recordService = {
           word_or_phrase: string;
           meaning: string;
         }>;
+        const attachmentRows = ((row.reading_attachments ?? []) as ReadingAttachmentRow[])
+          .filter((a) => !a.deleted_at)
+          .sort((a, b) => a.display_order - b.display_order);
         const reviewRows = ((row.record_reviews ?? []) as RecordReviewRow[]).sort((a, b) =>
           b.created_at.localeCompare(a.created_at)
         );
@@ -218,6 +237,18 @@ export const recordService = {
           return arr as SessionReadingRecord['vocabularies'];
         };
 
+        const mappedAttachments: SessionAttachmentItem[] = attachmentRows.map((att) => ({
+          id: att.id,
+          sequenceNo: rec.sequence_no,
+          storagePath: att.storage_path,
+          originalFilename: att.original_filename,
+          mimeType: att.mime_type,
+          fileSizeBytes: att.file_size_bytes,
+          attachmentType: att.attachment_type,
+          previewUrl: signedUrlMap[att.storage_path] ?? '',
+          displayOrder: att.display_order,
+        }));
+
         const seqTheme = rec.theme_id ? (themeSeqById[rec.theme_id] ?? '') : '';
 
         return {
@@ -236,7 +267,7 @@ export const recordService = {
           submittedAt: rec.submitted_at,
           focuses: [buildFocus(1), buildFocus(2)],
           vocabularies: buildVocab(),
-          attachments: [],
+          attachments: mappedAttachments,
           reviews: reviewRows,
         };
       }

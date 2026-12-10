@@ -5,9 +5,11 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   FileText,
+  Paperclip,
   Printer,
   Search,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { StatusBadge } from '../../components/brand/StatusBadge';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -20,6 +22,7 @@ import {
   verificationService,
   type AccessibleStudentSummary,
   type ReviewQueueItem,
+  type TeacherStudentRecordDetail,
 } from '../../services/verificationService';
 import {
   countWords,
@@ -28,7 +31,6 @@ import {
   SYNOPSIS_MIN_WORDS,
 } from '../../utils/wordCount';
 import type {
-  ReadingRecordRow,
   RecordStatus,
   ReviewDecision,
 } from '../../types/database';
@@ -140,10 +142,11 @@ export function TeacherStudentsPage() {
 
   const [selectedStudent, setSelectedStudent] =
     useState<AccessibleStudentSummary | null>(null);
-  const [studentRecords, setStudentRecords] = useState<ReadingRecordRow[]>([]);
+  const [studentRecords, setStudentRecords] = useState<TeacherStudentRecordDetail[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
+  const [zoomedAttachmentUrl, setZoomedAttachmentUrl] = useState<string | null>(null);
 
-  const [reviewTarget, setReviewTarget] = useState<ReadingRecordRow | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<TeacherStudentRecordDetail | null>(null);
   const [pendingDecision, setPendingDecision] = useState<ReviewDecision | null>(null);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
@@ -433,6 +436,94 @@ export function TeacherStudentsPage() {
                           );
                         })()}
 
+                        {/* Fokus 1 & 2, Kosa Kata & Bukti Lampiran (Boleh Dibuka Guru) */}
+                        {(rec.focuses.some((f) => f.focus_title || f.items.length > 0) ||
+                          rec.vocabularies.length > 0) && (
+                          <details className="rounded-lg border border-[#D8E1E8] bg-white">
+                            <summary className="cursor-pointer px-3 py-2 text-xs font-bold text-[#102A43] hover:bg-[#F4F7F5]">
+                              Lihat Isi-Isi Penting &amp; Kosa Kata ({rec.vocabularies.length} kosa kata)
+                            </summary>
+                            <div className="border-t border-[#D8E1E8] p-3 space-y-3 text-xs">
+                              {rec.focuses.map((f) =>
+                                f.focus_title || f.items.length > 0 ? (
+                                  <div key={f.focus_number}>
+                                    <p className="font-bold text-[#064B3B]">
+                                      FOKUS {f.focus_number}: {f.focus_title || '—'}
+                                    </p>
+                                    {f.items.length > 0 && (
+                                      <ol className="mt-1 list-decimal pl-5 space-y-0.5 text-[#102A43]">
+                                        {f.items.map((it) => (
+                                          <li key={it.item_number}>{it.content}</li>
+                                        ))}
+                                      </ol>
+                                    )}
+                                  </div>
+                                ) : null
+                              )}
+
+                              {rec.vocabularies.length > 0 && (
+                                <div>
+                                  <p className="font-bold text-[#064B3B] mb-1">
+                                    Kosa Kata Berdaulat Tinggi / Ungkapan Menarik
+                                  </p>
+                                  <ul className="space-y-1 text-[#102A43]">
+                                    {rec.vocabularies.map((v) => (
+                                      <li key={v.item_number}>
+                                        <strong>{v.word_or_phrase}</strong>
+                                        {v.meaning ? ` — ${v.meaning}` : ''}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        )}
+
+                        {rec.attachments.length > 0 && (
+                          <div className="rounded-lg border border-[#A5DFC9] bg-[#EDF7F3]/50 p-3 space-y-2">
+                            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#064B3B]">
+                              <Paperclip className="h-3.5 w-3.5" />
+                              Lampiran Bukti Bacaan ({rec.attachments.length} fail)
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                              {rec.attachments.map((att) => {
+                                const isPdf = att.mime_type === 'application/pdf';
+                                return isPdf ? (
+                                  <a
+                                    key={att.id}
+                                    href={att.signed_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex items-center gap-2 rounded-lg border border-[#D8E1E8] bg-white p-2 text-xs font-semibold text-[#087A55] hover:bg-[#F4F7F5]"
+                                  >
+                                    <FileText className="h-4 w-4 shrink-0" />
+                                    <span className="truncate">{att.original_filename}</span>
+                                  </a>
+                                ) : (
+                                  <button
+                                    key={att.id}
+                                    type="button"
+                                    onClick={() =>
+                                      att.signed_url && setZoomedAttachmentUrl(att.signed_url)
+                                    }
+                                    className="group overflow-hidden rounded-lg border border-[#D8E1E8] bg-white text-left"
+                                  >
+                                    <img
+                                      src={att.signed_url}
+                                      alt={att.original_filename}
+                                      className="h-24 w-full object-cover transition group-hover:scale-105"
+                                    />
+                                    <p className="truncate px-2 py-1 text-[10px] font-medium text-[#102A43]">
+                                      {att.original_filename}
+                                    </p>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
                         <div className="pt-2 border-t border-slate-100 space-y-2">
                           <textarea
                             rows={2}
@@ -513,6 +604,28 @@ export function TeacherStudentsPage() {
         onConfirm={() => void handleExecuteDecision()}
         onCancel={() => setPendingDecision(null)}
       />
+
+      {zoomedAttachmentUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#102A43]/85 p-4"
+          onClick={() => setZoomedAttachmentUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setZoomedAttachmentUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+            aria-label="Tutup paparan lampiran"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <img
+            src={zoomedAttachmentUrl}
+            alt="Bukti lampiran pelajar"
+            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

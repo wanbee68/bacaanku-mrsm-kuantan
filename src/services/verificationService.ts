@@ -1,6 +1,8 @@
 import { isSupabaseConfigured, requireSupabaseClient } from '../lib/supabase';
+import { attachmentService, type SignedAttachmentRow } from './attachmentService';
 import type {
   ProfileRow,
+  ReadingAttachmentRow,
   ReadingRecordRow,
   RecordReviewRow,
   RecordStatus,
@@ -16,6 +18,20 @@ export interface ReviewQueueItem extends ReadingRecordRow {
   student_name: string;
   student_username: string;
   class_name: string;
+}
+
+export interface TeacherStudentRecordDetail extends ReadingRecordRow {
+  focuses: Array<{
+    focus_number: number;
+    focus_title: string;
+    items: Array<{ item_number: number; content: string }>;
+  }>;
+  vocabularies: Array<{
+    item_number: number;
+    word_or_phrase: string;
+    meaning: string;
+  }>;
+  attachments: SignedAttachmentRow[];
 }
 
 /**
@@ -99,7 +115,7 @@ export const verificationService = {
 
   async fetchStudentRecords(
     studentId: string
-  ): Promise<ServiceResult<ReadingRecordRow[]>> {
+  ): Promise<ServiceResult<TeacherStudentRecordDetail[]>> {
     if (!isSupabaseConfigured) {
       return { data: null, error: null, notConfigured: true };
     }
@@ -116,13 +132,83 @@ export const verificationService = {
 
     const { data, error } = await client
       .from('reading_records')
-      .select('*')
+      .select(
+        `
+        *,
+        reading_focus (
+          focus_number,
+          focus_title,
+          reading_focus_items ( item_number, content )
+        ),
+        vocabulary_items ( item_number, word_or_phrase, meaning ),
+        reading_attachments ( * )
+      `
+      )
       .in('reading_book_id', bookIds)
       .is('deleted_at', null)
       .order('sequence_no', { ascending: true });
 
     if (error) return { data: null, error: error.message };
-    return { data: (data ?? []) as ReadingRecordRow[], error: null };
+
+    const rawRows = (data ?? []) as Array<Record<string, unknown>>;
+    const allPaths: string[] = [];
+    for (const row of rawRows) {
+      const atts = (row.reading_attachments ?? []) as ReadingAttachmentRow[];
+      for (const att of atts) {
+        if (!att.deleted_at && att.storage_path) {
+          allPaths.push(att.storage_path);
+        }
+      }
+    }
+    const signedUrlMap = await attachmentService.createSignedPreviewUrlMap(allPaths);
+
+    const mapped: TeacherStudentRecordDetail[] = rawRows.map((row) => {
+      const rec = row as unknown as ReadingRecordRow;
+      const focuses = (
+        (row.reading_focus ?? []) as Array<{
+          focus_number: number;
+          focus_title: string;
+          reading_focus_items?: Array<{ item_number: number; content: string }>;
+        }>
+      )
+        .sort((a, b) => a.focus_number - b.focus_number)
+        .map((f) => ({
+          focus_number: f.focus_number,
+          focus_title: f.focus_title ?? '',
+          items: [...(f.reading_focus_items ?? [])]
+            .filter((it) => it.content && it.content.trim() !== '')
+            .sort((a, b) => a.item_number - b.item_number),
+        }));
+
+      const vocabularies = (
+        (row.vocabulary_items ?? []) as Array<{
+          item_number: number;
+          word_or_phrase: string;
+          meaning: string;
+        }>
+      )
+        .filter((v) => v.word_or_phrase.trim() !== '' || v.meaning.trim() !== '')
+        .sort((a, b) => a.item_number - b.item_number);
+
+      const attachments: SignedAttachmentRow[] = (
+        (row.reading_attachments ?? []) as ReadingAttachmentRow[]
+      )
+        .filter((a) => !a.deleted_at)
+        .sort((a, b) => a.display_order - b.display_order)
+        .map((a) => ({
+          ...a,
+          signed_url: signedUrlMap[a.storage_path] ?? '',
+        }));
+
+      return {
+        ...rec,
+        focuses,
+        vocabularies,
+        attachments,
+      };
+    });
+
+    return { data: mapped, error: null };
   },
 
   async reviewRecord(

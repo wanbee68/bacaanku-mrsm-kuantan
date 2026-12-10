@@ -257,6 +257,7 @@ export interface SystemSettingsRow {
 export interface SessionAttachmentItem {
   id: string;
   sequenceNo: number;
+  storagePath?: string;
   originalFilename: string;
   mimeType: string;
   fileSizeBytes: number;

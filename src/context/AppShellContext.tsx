@@ -62,6 +62,8 @@ interface AppShellContextValue {
   activeSemester: SemesterNumber;
   setActiveSemester: (semester: SemesterNumber) => void;
   activeBookId: string | null;
+  activeAcademicYearId: string | null;
+  activeSemesterId: string | null;
   themeIdBySequence: Record<number, string>;
   reloadSemesterRecords: () => Promise<void>;
   coverIdentity: BookCoverIdentity;
@@ -108,6 +110,8 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
   const [previewRole, setPreviewRole] = useState<UserRoleCode>('student');
   const [activeSemester, setActiveSemester] = useState<SemesterNumber>(1);
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
+  const [activeAcademicYearId, setActiveAcademicYearId] = useState<string | null>(null);
+  const [activeSemesterId, setActiveSemesterId] = useState<string | null>(null);
   const [themeIdBySequence, setThemeIdBySequence] = useState<Record<number, string>>({});
   const [coverIdentity, setCoverIdentity] = useState<BookCoverIdentity>({
     fullName: '',
@@ -193,6 +197,8 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     if (!res.data) return;
 
     setActiveBookId(res.data.bookId);
+    setActiveAcademicYearId(res.data.academicYearId);
+    setActiveSemesterId(res.data.semesterId);
     setThemeIdBySequence(res.data.themeIdBySequence);
     setCoverIdentity((prev) => ({
       ...prev,
@@ -401,6 +407,8 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     activeSemester,
     setActiveSemester: handleSetActiveSemester,
     activeBookId,
+    activeAcademicYearId,
+    activeSemesterId,
     themeIdBySequence,
     reloadSemesterRecords,
     coverIdentity,
