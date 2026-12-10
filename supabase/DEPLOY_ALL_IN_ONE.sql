@@ -914,7 +914,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.profiles (id, role, full_name, username, email, class_id, form_level, account_status)
-  VALUES (NEW.id, 'student', v_full_name, v_username, NEW.email, v_class_id, v_form_level, 'pending')
+  VALUES (NEW.id, 'student', v_full_name, v_username, NEW.email, v_class_id, v_form_level, 'active')
   ON CONFLICT (id) DO NOTHING;
 
   IF v_class_id IS NOT NULL AND v_year_id IS NOT NULL THEN

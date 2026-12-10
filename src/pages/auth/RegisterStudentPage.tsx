@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Info, UserPlus } from 'lucide-react';
 import { OfficialLogoSlot } from '../../components/brand/OfficialLogoSlot';
 import {
@@ -7,6 +7,7 @@ import {
   getClassesByFormLevel,
 } from '../../constants/classes';
 import { FORM_LEVEL_OPTIONS } from '../../constants/readingSources';
+import { useAppShell } from '../../context/AppShellContext';
 import {
   authService,
   isValidUsername,
@@ -31,6 +32,8 @@ export function RegisterStudentPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
+  const { refreshAuthProfile } = useAppShell();
 
   useEffect(() => {
     void (async () => {
@@ -100,8 +103,14 @@ export function RegisterStudentPage() {
       return;
     }
 
+    if (res.data?.autoLoggedIn) {
+      await refreshAuthProfile();
+      navigate('/gerbang', { replace: true });
+      return;
+    }
+
     setSuccessMessage(
-      `Pendaftaran akaun pelajar "${res.data?.username}" berjaya direkodkan. Akaun anda kini berstatus Menunggu Pengaktifan oleh Super Admin / guru bertugas.`
+      `Pendaftaran akaun pelajar "${res.data?.username}" berjaya! Anda kini boleh terus log masuk menggunakan username dan kata laluan anda.`
     );
     setPassword('');
     setConfirmPassword('');
@@ -134,9 +143,9 @@ export function RegisterStudentPage() {
             <div className="rounded-lg border border-[#A5DFC9] bg-[#EDF7F3] p-3 text-xs text-[#064B3B] flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#21865B]" />
               <span>
-                <strong>Tiada e-mel diperlukan:</strong> Pelajar mendaftar terus
-                menggunakan Nama Penuh, Tingkatan, Kelas, Username unik dan Kata Laluan
-                sendiri tanpa pengesahan e-mel. Akaun diaktifkan oleh Super Admin MRSM Kuantan.
+                <strong>Tiada e-mel diperlukan &amp; terus aktif:</strong> Pelajar
+                mendaftar terus menggunakan Nama Penuh, Tingkatan, Kelas, Username unik
+                dan Kata Laluan sendiri lalu boleh terus menggunakan BACAANKU serta-merta.
               </span>
             </div>
 

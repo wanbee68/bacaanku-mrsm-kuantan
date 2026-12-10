@@ -133,7 +133,7 @@ export const authService = {
 
   async registerStudent(
     payload: StudentRegistrationPayload
-  ): Promise<ServiceResult<{ userId: string; username: string }>> {
+  ): Promise<ServiceResult<{ userId: string; username: string; autoLoggedIn: boolean }>> {
     const cleanUsername = normalizeUsername(payload.username);
     if (!isValidUsername(cleanUsername)) {
       return {
@@ -187,13 +187,12 @@ export const authService = {
       };
     }
 
-    // Pastikan sesi sementara selepas signUp ditutup sehingga Super Admin mengaktifkan akaun
-    if (data.session) {
-      await client.auth.signOut();
-    }
-
     return {
-      data: { userId: data.user.id, username: cleanUsername },
+      data: {
+        userId: data.user.id,
+        username: cleanUsername,
+        autoLoggedIn: Boolean(data.session),
+      },
       error: null,
     };
   },
