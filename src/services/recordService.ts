@@ -231,6 +231,7 @@ export const recordService = {
           materialTitle: rec.material_title ?? '',
           sourceType: rec.source_type ?? '',
           sourceOther: rec.source_other ?? '',
+          synopsis: rec.synopsis ?? '',
           status: rec.status,
           submittedAt: rec.submitted_at,
           focuses: [buildFocus(1), buildFocus(2)],
@@ -346,7 +347,7 @@ export const recordService = {
 
     const client = requireSupabaseClient();
 
-    // 1. Kemas kini baris utama reading_records (termasuk Nama Sumber / URL dalam source_other)
+    // 1. Kemas kini baris utama reading_records (termasuk Nama Sumber / URL & Sinopsis)
     const { error: recErr } = await client
       .from('reading_records')
       .update({
@@ -356,10 +357,18 @@ export const recordService = {
         material_title: record.materialTitle,
         source_type: record.sourceType,
         source_other: cleanSourceDetail,
+        synopsis: record.synopsis,
       })
       .eq('id', targetRecordId);
 
     if (recErr) {
+      if (/synopsis/i.test(recErr.message) || recErr.code === 'PGRST204' || recErr.code === '42703') {
+        return {
+          data: null,
+          error:
+            'Lajur "synopsis" belum ditambah dalam jadual reading_records di Supabase. Sila jalankan migrasi SQL 0006_add_reading_synopsis.sql dalam Supabase SQL Editor sekali sahaja.',
+        };
+      }
       return { data: null, error: recErr.message };
     }
 

@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS public.reading_records (
     source_type IN ('', 'akhbar_digital', 'akhbar_bercetak', 'makalah', 'risalah', 'majalah', 'buku', 'other')
   ),
   source_other TEXT,
+  synopsis TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'draft' CHECK (
     status IN ('draft', 'submitted', 'in_review', 'revision_requested', 'approved', 'rejected')
   ),
@@ -123,6 +124,9 @@ CREATE TABLE IF NOT EXISTS public.reading_records (
   deleted_at TIMESTAMPTZ,
   CONSTRAINT reading_records_book_seq_unique UNIQUE (reading_book_id, sequence_no)
 );
+
+ALTER TABLE public.reading_records
+  ADD COLUMN IF NOT EXISTS synopsis TEXT NOT NULL DEFAULT '';
 
 -- 9. reading_focus (Fokus 1 & Fokus 2)
 CREATE TABLE IF NOT EXISTS public.reading_focus (

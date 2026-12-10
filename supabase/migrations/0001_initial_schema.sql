@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS public.reading_records (
     source_type IN ('', 'akhbar_digital', 'akhbar_bercetak', 'makalah', 'risalah', 'majalah', 'buku', 'other')
   ),
   source_other TEXT,
+  synopsis TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'draft' CHECK (
     status IN ('draft', 'submitted', 'in_review', 'revision_requested', 'approved', 'rejected')
   ),

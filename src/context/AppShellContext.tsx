@@ -23,6 +23,7 @@ function createEmptyRecord(sequenceNo: number): SessionReadingRecord {
     materialTitle: '',
     sourceType: '',
     sourceOther: '',
+    synopsis: '',
     status: 'draft',
     submittedAt: null,
     focuses: [
@@ -385,6 +386,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         r.materialTitle.trim() !== '' ||
         r.readingDate !== '' ||
         r.themeSequenceNo !== '' ||
+        r.synopsis.trim() !== '' ||
         r.attachments.length > 0
     ).length;
   }, [recordsBySemester, activeSemester]);

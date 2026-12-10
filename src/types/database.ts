@@ -144,6 +144,7 @@ export interface ReadingRecordRow {
   material_title: string;
   source_type: ReadingSourceType | '';
   source_other: string | null;
+  synopsis?: string | null;
   status: RecordStatus;
   submitted_at: string | null;
   created_at: string;
@@ -285,6 +286,7 @@ export interface SessionReadingRecord {
   materialTitle: string;
   sourceType: ReadingSourceType | '';
   sourceOther: string;
+  synopsis: string;
   status: RecordStatus;
   submittedAt: string | null;
   focuses: [SessionFocusInput, SessionFocusInput];

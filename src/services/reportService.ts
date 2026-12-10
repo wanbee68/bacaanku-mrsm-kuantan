@@ -1,5 +1,6 @@
 import { RECORD_STATUS_META, formatRecordNumber } from '../constants/readingSources';
 import type { ReadingRecordRow } from '../types/database';
+import { countWords } from '../utils/wordCount';
 
 export interface ExportableReportRow {
   studentName?: string;
@@ -10,6 +11,7 @@ export interface ExportableReportRow {
   materialTitle: string;
   sourceType: string;
   sourceDetail?: string;
+  synopsis?: string;
   statusLabel: string;
   submittedAt: string;
 }
@@ -36,6 +38,8 @@ export function downloadRecordsCsv(
     'Tajuk Bahan',
     'Kategori Sumber',
     'Nama Sumber / URL',
+    'Sinopsis',
+    'Bil. Perkataan Sinopsis',
     'Status Pengesahan',
     'Masa Hantar',
   ];
@@ -52,6 +56,8 @@ export function downloadRecordsCsv(
         r.materialTitle,
         r.sourceType,
         r.sourceDetail ?? '',
+        r.synopsis ?? '',
+        String(countWords(r.synopsis ?? '')),
         r.statusLabel,
         r.submittedAt,
       ]
@@ -88,6 +94,7 @@ export function mapReadingRecordsForExport(
     materialTitle: rec.material_title,
     sourceType: rec.source_type,
     sourceDetail: rec.source_other ?? '',
+    synopsis: rec.synopsis ?? '',
     statusLabel: RECORD_STATUS_META[rec.status].label,
     submittedAt: rec.submitted_at ?? '',
   }));

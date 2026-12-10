@@ -292,6 +292,7 @@ export function StudentExportPdfPage() {
         materialTitle: r.materialTitle,
         sourceType: r.sourceType,
         sourceDetail: r.sourceOther,
+        synopsis: r.synopsis,
         statusLabel: RECORD_STATUS_META[r.status].label,
         submittedAt: r.submittedAt ?? '',
       })),

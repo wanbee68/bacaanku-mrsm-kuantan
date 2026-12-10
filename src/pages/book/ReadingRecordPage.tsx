@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   ExternalLink,
   Info,
   Paperclip,
@@ -24,6 +25,12 @@ import {
 } from '../../constants/readingSources';
 import { useAppShell } from '../../context/AppShellContext';
 import { recordService } from '../../services/recordService';
+import {
+  countWords,
+  getSynopsisWordStatus,
+  SYNOPSIS_MAX_WORDS,
+  SYNOPSIS_MIN_WORDS,
+} from '../../utils/wordCount';
 import type {
   BookPageMode,
   ReadingSourceType,
@@ -147,6 +154,17 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
       return;
     }
 
+    const currentSynopsisWords = countWords(record.synopsis);
+    if (
+      currentSynopsisWords < SYNOPSIS_MIN_WORDS ||
+      currentSynopsisWords > SYNOPSIS_MAX_WORDS
+    ) {
+      setActionNotice(
+        `Sinopsis (ringkasan bahan bacaan) mestilah antara ${SYNOPSIS_MIN_WORDS} hingga ${SYNOPSIS_MAX_WORDS} patah perkataan sebelum dihantar kepada guru (kini: ${currentSynopsisWords} patah perkataan). Anda masih boleh menyimpan sebagai draf terlebih dahulu.`
+      );
+      return;
+    }
+
     setSaveState('saving');
     const saved = await recordService.saveOrCreateDraft({
       bookId: activeBookId,
@@ -174,6 +192,12 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
   };
 
   const sourceLooksLikeUrl = /^https?:\/\/\S+$/i.test(record.sourceOther.trim());
+  const synopsisWordCount = countWords(record.synopsis);
+  const synopsisStatus = getSynopsisWordStatus(synopsisWordCount);
+  const synopsisProgressPct = Math.min(
+    100,
+    Math.round((synopsisWordCount / SYNOPSIS_MAX_WORDS) * 100)
+  );
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -237,7 +261,7 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
       <article className="book-sheet p-5 sm:p-8">
         <BookPageHeader
           pageTitle="REKOD BACAAN"
-          pageSubtitle="Lengkapkan maklumat bahan bacaan, isi-isi penting (Fokus 1 & Fokus 2) serta kosa kata berdaulat tinggi."
+          pageSubtitle="Lengkapkan maklumat bahan bacaan, sinopsis (80–150 patah perkataan), isi-isi penting (Fokus 1 & Fokus 2) serta kosa kata berdaulat tinggi."
           semesterNumber={activeSemester}
           academicYear={coverIdentity.academicYear}
           recordNumber={sequenceNo}
@@ -397,6 +421,88 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
                 }
                 className="book-input"
               />
+            </div>
+
+            {/* SINOPSIS (RINGKASAN BAHAN BACAAN: 80–150 PATAH PERKATAAN) */}
+            <div className="sm:col-span-12 border-t border-[#D8E1E8] pt-4">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="rec-synopsis"
+                  className="block text-xs font-bold uppercase tracking-wide text-[#102A43]"
+                >
+                  SINOPSIS (RINGKASAN BAHAN BACAAN · {SYNOPSIS_MIN_WORDS}–{SYNOPSIS_MAX_WORDS} PATAH PERKATAAN)
+                </label>
+                <span
+                  aria-live="polite"
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${
+                    synopsisStatus === 'valid'
+                      ? 'border-[#A5DFC9] bg-[#EDF7F3] text-[#064B3B]'
+                      : synopsisStatus === 'over'
+                        ? 'border-red-300 bg-red-50 text-red-700'
+                        : synopsisStatus === 'under'
+                          ? 'border-[#F2DC9B] bg-[#FDF8EC] text-[#975A16]'
+                          : 'border-[#D8E1E8] bg-[#F4F7F5] text-[#657786]'
+                  }`}
+                >
+                  {synopsisStatus === 'valid' && (
+                    <CheckCircle2 className="h-3 w-3 shrink-0 text-[#087A55]" />
+                  )}
+                  <span>
+                    {synopsisWordCount} / {SYNOPSIS_MIN_WORDS}–{SYNOPSIS_MAX_WORDS} patah perkataan
+                    {synopsisStatus === 'valid'
+                      ? ' · Menepati had'
+                      : synopsisStatus === 'under'
+                        ? ` · Kurang ${SYNOPSIS_MIN_WORDS - synopsisWordCount} perkataan`
+                        : synopsisStatus === 'over'
+                          ? ` · Melebihi ${synopsisWordCount - SYNOPSIS_MAX_WORDS} perkataan`
+                          : ''}
+                  </span>
+                </span>
+              </div>
+
+              <textarea
+                id="rec-synopsis"
+                rows={5}
+                readOnly={isReadOnly}
+                value={record.synopsis}
+                onChange={(e) =>
+                  updateRecord(sequenceNo, (prev) => ({
+                    ...prev,
+                    synopsis: e.target.value,
+                  }))
+                }
+                placeholder={`Tulis sinopsis atau ringkasan bahan bacaan anda dengan panjang antara ${SYNOPSIS_MIN_WORDS} hingga ${SYNOPSIS_MAX_WORDS} patah perkataan…`}
+                className={`book-input min-h-[130px] resize-y leading-relaxed ${
+                  synopsisStatus === 'over'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                    : synopsisStatus === 'valid'
+                      ? 'border-[#087A55]'
+                      : ''
+                }`}
+              />
+
+              {mode === 'screen' && (
+                <div className="no-print mt-2 space-y-1">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6EDF2]">
+                    <div
+                      className={`h-full rounded-full transition-all duration-200 ${
+                        synopsisStatus === 'valid'
+                          ? 'bg-[#087A55]'
+                          : synopsisStatus === 'over'
+                            ? 'bg-red-500'
+                            : synopsisStatus === 'under'
+                              ? 'bg-[#D6A63A]'
+                              : 'bg-slate-300'
+                      }`}
+                      style={{ width: `${synopsisProgressPct}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#657786]">
+                    <span>Minimum: {SYNOPSIS_MIN_WORDS} patah perkataan</span>
+                    <span>Maksimum: {SYNOPSIS_MAX_WORDS} patah perkataan</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>

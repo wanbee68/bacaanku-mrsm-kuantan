@@ -21,6 +21,12 @@ import {
   type AccessibleStudentSummary,
   type ReviewQueueItem,
 } from '../../services/verificationService';
+import {
+  countWords,
+  getSynopsisWordStatus,
+  SYNOPSIS_MAX_WORDS,
+  SYNOPSIS_MIN_WORDS,
+} from '../../utils/wordCount';
 import type {
   ReadingRecordRow,
   RecordStatus,
@@ -331,6 +337,8 @@ export function TeacherStudentsPage() {
                           themeName: r.theme_name_snapshot ?? '',
                           materialTitle: r.material_title,
                           sourceType: r.source_type,
+                          sourceDetail: r.source_other ?? '',
+                          synopsis: r.synopsis ?? '',
                           statusLabel: RECORD_STATUS_META[r.status].label,
                           submittedAt: r.submitted_at ?? '',
                         })),
@@ -397,6 +405,33 @@ export function TeacherStudentsPage() {
                             )}
                           </p>
                         )}
+                        {rec.synopsis && rec.synopsis.trim() !== '' && (() => {
+                          const wc = countWords(rec.synopsis);
+                          const st = getSynopsisWordStatus(wc);
+                          return (
+                            <div className="rounded-lg border border-[#D8E1E8] bg-[#F4F7F5]/70 p-3 space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wide text-[#064B3B]">
+                                  Sinopsis Bahan Bacaan
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                    st === 'valid'
+                                      ? 'bg-[#EDF7F3] text-[#064B3B] border border-[#A5DFC9]'
+                                      : st === 'over'
+                                        ? 'bg-red-50 text-red-700 border border-red-200'
+                                        : 'bg-[#FDF8EC] text-[#975A16] border border-[#F2DC9B]'
+                                  }`}
+                                >
+                                  {wc} patah perkataan ({SYNOPSIS_MIN_WORDS}–{SYNOPSIS_MAX_WORDS})
+                                </span>
+                              </div>
+                              <p className="text-xs leading-relaxed text-[#102A43] whitespace-pre-line">
+                                {rec.synopsis}
+                              </p>
+                            </div>
+                          );
+                        })()}
 
                         <div className="pt-2 border-t border-slate-100 space-y-2">
                           <textarea
@@ -676,6 +711,8 @@ export function TeacherReportsPage() {
         themeName: r.theme_name_snapshot ?? '',
         materialTitle: r.material_title,
         sourceType: r.source_type,
+        sourceDetail: r.source_other ?? '',
+        synopsis: r.synopsis ?? '',
         statusLabel: RECORD_STATUS_META[r.status].label,
         submittedAt: r.submitted_at ?? '',
       })),

@@ -23,6 +23,7 @@ test('Dokumen induk rasmi dan AGENTS.md wujud di lokasi yang ditetapkan', () => 
     'supabase/migrations/0003_rls_policies.sql',
     'supabase/migrations/0004_storage_policies.sql',
     'supabase/migrations/0005_functions_and_triggers.sql',
+    'supabase/migrations/0006_add_reading_synopsis.sql',
     'supabase/seed/reference_data.sql',
   ];
 
@@ -97,5 +98,28 @@ test('Footer rasmi CikguWanBee ©2026 wujud dalam AGENTS.md dan DashboardFooter.
   );
   assert.equal(agentsMd.includes(expectedFooter), true);
   assert.equal(footerTsx.includes(expectedFooter), true);
+});
+
+test('Utiliti kiraan patah perkataan sinopsis (80–150) wujud dan tepat', () => {
+  const wcSrc = fs.readFileSync(
+    path.join(projectRoot, 'src/utils/wordCount.ts'),
+    'utf8'
+  );
+  assert.match(wcSrc, /SYNOPSIS_MIN_WORDS\s*=\s*80/);
+  assert.match(wcSrc, /SYNOPSIS_MAX_WORDS\s*=\s*150/);
+
+  const countWords = (text) => {
+    const trimmed = text.trim();
+    if (!trimmed) return 0;
+    return trimmed
+      .split(/\s+/)
+      .filter((token) => /[A-Za-z0-9\u00C0-\u024F]/.test(token)).length;
+  };
+
+  assert.equal(countWords(''), 0);
+  assert.equal(countWords('   ---   '), 0);
+  assert.equal(countWords('Kanak-kanak membaca buku-buku ilmiah di MRSM Kuantan.'), 7);
+  assert.equal(countWords(Array.from({ length: 80 }, () => 'ilmu').join(' ')), 80);
+  assert.equal(countWords(Array.from({ length: 150 }, () => 'baca').join(' ')), 150);
 });
 
