@@ -19,19 +19,30 @@ interface BookCoverPageProps {
 export function BookCoverPage({ mode = 'screen' }: BookCoverPageProps) {
   const { authProfile, coverIdentity, updateCoverIdentity, activeSemester } =
     useAppShell();
+  const isStudent = authProfile?.role === 'student';
+  const isNonStudentUser = Boolean(authProfile && authProfile.role !== 'student');
   const isReadOnly = mode === 'readonly' || mode === 'print' || Boolean(authProfile);
+
+  const displayedIdentity = isNonStudentUser
+    ? {
+        fullName: '',
+        nickname: '',
+        className: '',
+        formLevel: '',
+        semesterNumber: activeSemester,
+        academicYear: coverIdentity.academicYear,
+      }
+    : coverIdentity;
 
   return (
     <div className="mx-auto max-w-4xl">
-      {mode === 'screen' && <BookPaginationBar currentView="cover" />}
+      {mode === 'screen' && isStudent && <BookPaginationBar currentView="cover" />}
 
-      {mode === 'screen' && (
+      {mode === 'screen' && isStudent && (
         <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A5DFC9] bg-[#EDF7F3] px-4 py-3 text-xs text-[#064B3B]">
           <div>
             <strong>Kulit Utama Rasmi BACAANKU (Semester {activeSemester} · {coverIdentity.academicYear}):</strong>{' '}
-            {authProfile
-              ? 'Identiti pelajar dipaparkan secara automatik daripada profil rasmi yang log masuk.'
-              : 'Anda boleh terus menaip pada 4 garisan kulit buku di bawah atau menggunakan panel pilihan kelas bagi semakan.'}
+            Identiti pelajar dipaparkan secara automatik daripada profil rasmi anda untuk rekod dan simpanan.
           </div>
           <button
             type="button"
@@ -44,10 +55,10 @@ export function BookCoverPage({ mode = 'screen' }: BookCoverPageProps) {
         </div>
       )}
 
-      {/* Kulit Rasmi Berasaskan Imej Sekolah + Logo MARA & MRSM + 4 Garisan Identiti */}
+      {/* Kulit Rasmi Berasaskan Imej Sekolah + Logo MARA & MRSM + 4 Garisan Identiti (Pelajar sahaja) */}
       <div className="mx-auto max-w-[640px]">
         <OfficialCoverArtwork
-          identity={coverIdentity}
+          identity={displayedIdentity}
           interactive={!isReadOnly}
           onChangeIdentity={updateCoverIdentity}
           showSemesterBadge
@@ -104,7 +115,7 @@ export function BookCoverPage({ mode = 'screen' }: BookCoverPageProps) {
         </section>
       )}
 
-      {mode === 'screen' && (
+      {mode === 'screen' && !isNonStudentUser && (
         <div className="no-print mx-auto mt-6 flex max-w-[640px] flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[#657786]">
             Susunan rasmi: Kulit Utama → Daftar Kandungan → Rekod Bacaan 001 → Lampiran 001

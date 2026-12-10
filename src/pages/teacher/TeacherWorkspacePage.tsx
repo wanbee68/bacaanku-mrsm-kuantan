@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   CheckCircle2,
@@ -10,6 +10,7 @@ import {
   Search,
   ShieldCheck,
   X,
+  XCircle,
 } from 'lucide-react';
 import { StatusBadge } from '../../components/brand/StatusBadge';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -59,6 +60,8 @@ export function TeacherDashboardPage() {
   const inReviewCount = queue.filter((r) => r.status === 'in_review').length;
   const revisionCount = queue.filter((r) => r.status === 'revision_requested').length;
   const approvedCount = queue.filter((r) => r.status === 'approved').length;
+  const rejectedRecords = queue.filter((r) => r.status === 'rejected');
+  const rejectedCount = rejectedRecords.length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -102,30 +105,125 @@ export function TeacherDashboardPage() {
       ) : errorMsg ? (
         <ErrorState message={errorMsg} onRetry={() => void loadOverview()} />
       ) : (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div className="rounded-xl border border-[#F2DC9B] bg-[#FDF8EC] p-4">
-            <p className="text-xs font-semibold text-[#975A16]">Menunggu Semakan</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-[#B7791F]">
-              {submittedCount}
-            </p>
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+            <Link
+              to="/guru/semakan?status=submitted"
+              className="rounded-xl border border-[#F2DC9B] bg-[#FDF8EC] p-4 transition hover:shadow-md"
+            >
+              <p className="text-xs font-semibold text-[#975A16]">Menunggu Semakan</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-[#B7791F]">
+                {submittedCount}
+              </p>
+            </Link>
+            <Link
+              to="/guru/semakan?status=in_review"
+              className="rounded-xl border border-[#A5DFC9] bg-[#E6F8F5] p-4 transition hover:shadow-md"
+            >
+              <p className="text-xs font-semibold text-[#064B3B]">Dalam Semakan</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-[#087A55]">
+                {inReviewCount}
+              </p>
+            </Link>
+            <Link
+              to="/guru/semakan?status=revision_requested"
+              className="rounded-xl border border-orange-200 bg-orange-50 p-4 transition hover:shadow-md"
+            >
+              <p className="text-xs font-semibold text-orange-800">Perlu Pembetulan</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-orange-700">
+                {revisionCount}
+              </p>
+            </Link>
+            <Link
+              to="/guru/semakan?status=approved"
+              className="rounded-xl border border-[#A5DFC9] bg-[#EDF7F3] p-4 transition hover:shadow-md"
+            >
+              <p className="text-xs font-semibold text-[#064B3B]">Disahkan Guru</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-[#21865B]">
+                {approvedCount}
+              </p>
+            </Link>
+            <Link
+              to="/guru/semakan?status=rejected"
+              className="col-span-2 md:col-span-1 rounded-xl border border-rose-200 bg-rose-50 p-4 transition hover:shadow-md"
+            >
+              <p className="text-xs font-semibold text-rose-800">Ditolak Guru</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-[#C0392B]">
+                {rejectedCount}
+              </p>
+            </Link>
           </div>
-          <div className="rounded-xl border border-[#A5DFC9] bg-[#E6F8F5] p-4">
-            <p className="text-xs font-semibold text-[#064B3B]">Dalam Semakan</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-[#087A55]">
-              {inReviewCount}
-            </p>
-          </div>
-          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4">
-            <p className="text-xs font-semibold text-orange-800">Perlu Pembetulan</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-orange-700">
-              {revisionCount}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#A5DFC9] bg-[#EDF7F3] p-4">
-            <p className="text-xs font-semibold text-[#064B3B]">Disahkan Guru</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-[#21865B]">
-              {approvedCount}
-            </p>
+
+          {/* Paparan Rekod Bacaan yang Ditolak oleh Guru */}
+          <div className="rounded-2xl border border-rose-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 pb-3">
+              <div className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-[#C0392B]" />
+                <div>
+                  <h2 className="text-base font-bold text-[#102A43]">
+                    Rekod Bacaan yang Ditolak oleh Guru ({rejectedCount})
+                  </h2>
+                  <p className="text-xs text-[#657786]">
+                    Senarai rekod pelajar yang ditolak bagi pemantauan tindakan susulan guru.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/guru/semakan?status=rejected"
+                className="text-xs font-bold text-[#C0392B] hover:underline"
+              >
+                Lihat Semua Rekod Ditolak →
+              </Link>
+            </div>
+
+            {rejectedRecords.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#657786]">
+                Tiada rekod bacaan yang ditolak buat masa ini.
+              </p>
+            ) : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-rose-50 text-rose-900 uppercase">
+                    <tr>
+                      <th className="px-3 py-2">Pelajar &amp; Kelas</th>
+                      <th className="px-3 py-2">Rekod</th>
+                      <th className="px-3 py-2">Tajuk Bahan &amp; Tema</th>
+                      <th className="px-3 py-2">Tarikh</th>
+                      <th className="px-3 py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rose-100">
+                    {rejectedRecords.slice(0, 10).map((item) => (
+                      <tr key={item.id} className="hover:bg-rose-50/40">
+                        <td className="px-3 py-2.5">
+                          <div className="font-semibold text-[#102A43]">{item.student_name}</div>
+                          <div className="text-[11px] text-[#657786]">
+                            @{item.student_username} · {item.class_name}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono font-bold text-[#C0392B]">
+                          #{formatRecordNumber(item.sequence_no)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="font-medium text-[#102A43]">
+                            {item.material_title || '(Tanpa Tajuk)'}
+                          </div>
+                          <div className="text-[11px] text-[#657786]">
+                            {item.theme_name_snapshot ?? '—'}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[#657786]">
+                          {item.reading_date ?? '—'}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <StatusBadge status={item.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -632,10 +730,29 @@ export function TeacherStudentsPage() {
 
 /** Queue Semakan Guru Sebenar mengikut Status */
 export function TeacherReviewsPage() {
-  const [statusFilter, setStatusFilter] = useState<RecordStatus | 'all'>('submitted');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialParam = searchParams.get('status') as RecordStatus | 'all' | null;
+  const validStatuses: Array<RecordStatus | 'all'> = [
+    'all',
+    'submitted',
+    'in_review',
+    'revision_requested',
+    'approved',
+    'rejected',
+  ];
+  const [statusFilter, setStatusFilter] = useState<RecordStatus | 'all'>(
+    initialParam && validStatuses.includes(initialParam) ? initialParam : 'submitted'
+  );
   const [items, setItems] = useState<ReviewQueueItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const param = searchParams.get('status') as RecordStatus | 'all' | null;
+    if (param && validStatuses.includes(param) && param !== statusFilter) {
+      setStatusFilter(param);
+    }
+  }, [searchParams]);
 
   const loadQueue = async (filter: RecordStatus | 'all') => {
     if (!isSupabaseConfigured) return;
@@ -665,7 +782,11 @@ export function TeacherReviewsPage() {
           </div>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as RecordStatus | 'all')}
+            onChange={(e) => {
+              const next = e.target.value as RecordStatus | 'all';
+              setStatusFilter(next);
+              setSearchParams({ status: next }, { replace: true });
+            }}
             className="rounded-lg border border-[#D8E1E8] bg-white px-3 py-2 text-xs font-semibold text-[#102A43]"
           >
             <option value="all">Semua Status</option>

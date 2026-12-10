@@ -146,6 +146,13 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
 
       if (!user) {
         setAuthProfile(null);
+        setCoverIdentity((prev) => ({
+          ...prev,
+          fullName: '',
+          nickname: '',
+          className: '',
+          formLevel: '',
+        }));
         return;
       }
 
@@ -163,15 +170,25 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
         }
         setAuthProfile(profileRow);
         setPreviewRole(profileRow.role);
-        setCoverIdentity((prev) => ({
-          ...prev,
-          fullName: profileRow.full_name,
-          nickname: profileRow.username,
-          className: profileRow.classes?.name ?? prev.className,
-          formLevel: profileRow.form_level
-            ? `Tingkatan ${profileRow.form_level}`
-            : prev.formLevel,
-        }));
+        if (profileRow.role === 'student') {
+          setCoverIdentity((prev) => ({
+            ...prev,
+            fullName: profileRow.full_name,
+            nickname: profileRow.username,
+            className: profileRow.classes?.name ?? '',
+            formLevel: profileRow.form_level
+              ? `Tingkatan ${profileRow.form_level}`
+              : '',
+          }));
+        } else {
+          setCoverIdentity((prev) => ({
+            ...prev,
+            fullName: '',
+            nickname: '',
+            className: '',
+            formLevel: '',
+          }));
+        }
       }
     } finally {
       setAuthLoading(false);
@@ -192,7 +209,7 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const reloadSemesterRecords = async () => {
-    if (!supabase || !authProfile) return;
+    if (!supabase || !authProfile || authProfile.role !== 'student') return;
     const res = await recordService.loadSemesterBookData(authProfile.id, activeSemester);
     if (!res.data) return;
 
@@ -237,6 +254,13 @@ export function AppShellProvider({ children }: { children: React.ReactNode }) {
     }
     setAuthProfile(null);
     setPreviewRole('student');
+    setCoverIdentity((prev) => ({
+      ...prev,
+      fullName: '',
+      nickname: '',
+      className: '',
+      formLevel: '',
+    }));
   };
 
   const handleSetActiveSemester = (semester: SemesterNumber) => {

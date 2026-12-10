@@ -114,9 +114,23 @@ export function LandingPage() {
       <section className="relative overflow-hidden text-white emerald-geo-pattern">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
-            {/* Kiri: Kulit Rasmi BACAANKU MRSM Kuantan (Imej Rasmi + Logo MARA & MRSM) */}
+            {/* Kiri: Kulit Rasmi BACAANKU MRSM Kuantan (Maklumat identiti HANYA bagi Pelajar) */}
             <div className="lg:col-span-5 mx-auto w-full max-w-[390px]">
-              <OfficialCoverArtwork identity={coverIdentity} showSemesterBadge />
+              <OfficialCoverArtwork
+                identity={
+                  authProfile?.role === 'student'
+                    ? coverIdentity
+                    : {
+                        fullName: '',
+                        nickname: '',
+                        className: '',
+                        formLevel: '',
+                        semesterNumber: coverIdentity.semesterNumber,
+                        academicYear: coverIdentity.academicYear,
+                      }
+                }
+                showSemesterBadge
+              />
             </div>
 
             {/* Kanan: Gerbang Peranan Berkawal Keselamatan Tinggi */}
@@ -278,10 +292,10 @@ export function LandingPage() {
                 1. Pengesahan Identiti &amp; Pengaktifan Akaun
               </p>
               <p>
-                Kata laluan diproses secara hash melalui Supabase Auth. Akaun pelajar
-                baharu berstatus <code className="font-mono">pending</code> sehingga
-                disahkan oleh Super Admin. Percubaan log masuk gagal dihadkan secara
-                automatik.
+                Kata laluan diproses secara hash melalui Supabase Auth. Pelajar
+                mendaftar menggunakan nama penuh, kelas dan username unik untuk akses
+                terus, manakala akaun guru diaktifkan oleh Super Admin. Percubaan log
+                masuk gagal dihadkan secara automatik.
               </p>
             </div>
             <div className="rounded-xl border border-[#D8E1E8] bg-[#F4F7F5]/60 p-4">

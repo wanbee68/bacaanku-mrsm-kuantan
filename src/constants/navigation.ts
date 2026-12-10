@@ -28,6 +28,7 @@ export interface NavItemConfig {
 
 /**
  * Struktur navigasi rasmi mengikut Bahagian 6 & Bahagian 9 Spesifikasi Induk BACAANKU.
+ * Paparan Kulit Buku Rekod hanya disediakan dalam navigasi Pelajar.
  */
 export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
   student: [
@@ -37,7 +38,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Utama',
       path: '/pelajar/dashboard',
       icon: 'layout-dashboard',
-      phaseTag: 'Fasa 2–3',
     },
     {
       id: 'book-cover',
@@ -73,7 +73,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Capai',
       path: '/pelajar/pencapaian',
       icon: 'award',
-      phaseTag: 'Fasa 6',
     },
     {
       id: 'student-pdf',
@@ -81,7 +80,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'PDF',
       path: '/pelajar/eksport-pdf',
       icon: 'file-down',
-      phaseTag: 'Fasa 6',
     },
     {
       id: 'student-profile',
@@ -89,7 +87,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Profil',
       path: '/pelajar/profil',
       icon: 'user',
-      phaseTag: 'Fasa 2',
     },
   ],
   teacher: [
@@ -99,7 +96,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Utama',
       path: '/guru/dashboard',
       icon: 'layout-dashboard',
-      phaseTag: 'Fasa 5–6',
     },
     {
       id: 'teacher-students',
@@ -107,7 +103,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Pelajar',
       path: '/guru/pelajar',
       icon: 'search',
-      phaseTag: 'Fasa 5',
     },
     {
       id: 'teacher-reviews',
@@ -115,7 +110,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Semakan',
       path: '/guru/semakan',
       icon: 'check-circle',
-      phaseTag: 'Fasa 5',
     },
     {
       id: 'teacher-analytics',
@@ -123,7 +117,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Analisis',
       path: '/guru/analisis',
       icon: 'bar-chart',
-      phaseTag: 'Fasa 6',
     },
     {
       id: 'teacher-reports',
@@ -131,14 +124,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Laporan',
       path: '/guru/laporan',
       icon: 'file-down',
-      phaseTag: 'Fasa 6',
-    },
-    {
-      id: 'teacher-template-inspect',
-      label: 'Semak Templat Buku',
-      shortLabel: 'Buku',
-      path: '/buku/kulit',
-      icon: 'book-open',
     },
   ],
   super_admin: [
@@ -148,7 +133,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Utama',
       path: '/admin/dashboard',
       icon: 'layout-dashboard',
-      phaseTag: 'Fasa 2 & 6',
     },
     {
       id: 'admin-users',
@@ -156,7 +140,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Pengguna',
       path: '/admin/pengguna',
       icon: 'users',
-      phaseTag: 'Fasa 2',
     },
     {
       id: 'admin-classes',
@@ -164,7 +147,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Kelas',
       path: '/admin/kelas',
       icon: 'layers',
-      phaseTag: 'Fasa 2',
     },
     {
       id: 'admin-themes',
@@ -172,7 +154,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Tema',
       path: '/admin/tema',
       icon: 'list-ordered',
-      phaseTag: 'Fasa 2',
     },
     {
       id: 'admin-semesters',
@@ -180,7 +161,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Semester',
       path: '/admin/semester',
       icon: 'calendar',
-      phaseTag: 'Fasa 3',
     },
     {
       id: 'admin-access',
@@ -188,7 +168,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Akses',
       path: '/admin/akses',
       icon: 'shield',
-      phaseTag: 'Fasa 2',
     },
     {
       id: 'admin-reports',
@@ -196,7 +175,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Laporan',
       path: '/admin/laporan',
       icon: 'bar-chart',
-      phaseTag: 'Fasa 6',
     },
     {
       id: 'admin-settings',
@@ -204,7 +182,6 @@ export const ROLE_NAVIGATION: Record<UserRoleCode, NavItemConfig[]> = {
       shortLabel: 'Tetapan',
       path: '/admin/tetapan',
       icon: 'settings',
-      phaseTag: 'Fasa 2 & 6',
     },
   ],
 };

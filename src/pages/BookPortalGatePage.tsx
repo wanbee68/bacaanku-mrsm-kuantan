@@ -103,9 +103,22 @@ export function BookPortalGatePage() {
 
       <main className="mx-auto max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-          {/* Kulit Rasmi BACAANKU */}
+          {/* Kulit Rasmi BACAANKU (Maklumat identiti dipaparkan HANYA bagi Pelajar) */}
           <div className="lg:col-span-5 mx-auto w-full max-w-[400px]">
-            <OfficialCoverArtwork identity={coverIdentity} />
+            <OfficialCoverArtwork
+              identity={
+                authProfile?.role === 'student'
+                  ? coverIdentity
+                  : {
+                      fullName: '',
+                      nickname: '',
+                      className: '',
+                      formLevel: '',
+                      semesterNumber: coverIdentity.semesterNumber,
+                      academicYear: coverIdentity.academicYear,
+                    }
+              }
+            />
           </div>
 
           {/* Pilihan Peranan Berkawal */}
