@@ -1,0 +1,11 @@
+{
+  "name": "BACAANKU – MRSM Kuantan",
+  "short_name": "BACAANKU",
+  "description": "Sistem Rekod Bacaan Digital MRSM Kuantan · Amalan Membaca, Nadi Ilmu",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#065F46",
+  "lang": "ms-MY",
+  "icons": []
+}
