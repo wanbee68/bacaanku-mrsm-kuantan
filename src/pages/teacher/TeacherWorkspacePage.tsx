@@ -16,7 +16,11 @@ import { StatusBadge } from '../../components/brand/StatusBadge';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/common/UiStates';
 import { DSKP_KSSM_THEMES } from '../../constants/dskpThemes';
-import { formatRecordNumber, RECORD_STATUS_META } from '../../constants/readingSources';
+import {
+  formatRecordNumber,
+  MAX_RECORDS_PER_SEMESTER,
+  RECORD_STATUS_META,
+} from '../../constants/readingSources';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { downloadRecordsCsv } from '../../services/reportService';
 import {
@@ -422,7 +426,7 @@ export function TeacherStudentsPage() {
                     <p className="text-xs text-[#657786]">
                       @{selectedStudent.username}
                       {selectedStudent.class_name ? ` · Kelas ${selectedStudent.class_name}` : ''}
-                      {' · '}Jumlah rekod: {studentRecords.length} / 100
+                      {' · '}Jumlah rekod: {studentRecords.length} / {MAX_RECORDS_PER_SEMESTER}
                     </p>
                   </div>
                   <button

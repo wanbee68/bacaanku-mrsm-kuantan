@@ -9,7 +9,7 @@ INSERT INTO public.system_settings (key, value)
 VALUES
   ('institution_name', '"MAKTAB RENDAH SAINS MARA KUANTAN"'::jsonb),
   ('unit_name', '"UNIT BAHASA MELAYU MRSM KUANTAN"'::jsonb),
-  ('max_records_per_semester', '100'::jsonb),
+  ('max_records_per_semester', '500'::jsonb),
   ('max_attachment_size_bytes', '104857600'::jsonb),
   ('allowed_attachment_mime_types', '["image/jpeg", "application/pdf"]'::jsonb),
   ('default_teacher_access_scope', '"all_students"'::jsonb)

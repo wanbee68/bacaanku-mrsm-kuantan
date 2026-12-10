@@ -205,7 +205,7 @@ CREATE POLICY books_student_insert ON public.reading_books
   FOR INSERT WITH CHECK (
     student_id = auth.uid()
     AND public.current_user_role() = 'student'
-    AND capacity <= 100
+    AND capacity <= 500
   );
 DROP POLICY IF EXISTS books_admin_all ON public.reading_books;
 CREATE POLICY books_admin_all ON public.reading_books

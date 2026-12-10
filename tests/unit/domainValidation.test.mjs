@@ -24,6 +24,7 @@ test('Dokumen induk rasmi dan AGENTS.md wujud di lokasi yang ditetapkan', () => 
     'supabase/migrations/0004_storage_policies.sql',
     'supabase/migrations/0005_functions_and_triggers.sql',
     'supabase/migrations/0006_add_reading_synopsis.sql',
+    'supabase/migrations/0007_upgrade_capacity_to_500.sql',
     'supabase/seed/reference_data.sql',
   ];
 
@@ -121,5 +122,19 @@ test('Utiliti kiraan patah perkataan sinopsis (80–150) wujud dan tepat', () =>
   assert.equal(countWords('Kanak-kanak membaca buku-buku ilmiah di MRSM Kuantan.'), 7);
   assert.equal(countWords(Array.from({ length: 80 }, () => 'ilmu').join(' ')), 80);
   assert.equal(countWords(Array.from({ length: 150 }, () => 'baca').join(' ')), 150);
+});
+
+test('Kapasiti rekod bacaan ditetapkan kepada 500 rekod per semester', () => {
+  const rsSrc = fs.readFileSync(
+    path.join(projectRoot, 'src/constants/readingSources.ts'),
+    'utf8'
+  );
+  const mig0007 = fs.readFileSync(
+    path.join(projectRoot, 'supabase/migrations/0007_upgrade_capacity_to_500.sql'),
+    'utf8'
+  );
+  assert.match(rsSrc, /MAX_RECORDS_PER_SEMESTER\s*=\s*500/);
+  assert.match(mig0007, /BETWEEN 1 AND 500/);
+  assert.match(mig0007, /'max_records_per_semester',\s*'500'::jsonb/);
 });
 

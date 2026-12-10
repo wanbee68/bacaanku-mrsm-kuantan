@@ -3,7 +3,10 @@ import { ArrowRight, Printer } from 'lucide-react';
 import { BookPaginationBar } from '../../components/book/BookPaginationBar';
 import { OfficialCoverArtwork } from '../../components/book/OfficialCoverArtwork';
 import { CLASS_STREAM_NAMES } from '../../constants/classes';
-import { FORM_LEVEL_OPTIONS } from '../../constants/readingSources';
+import {
+  FORM_LEVEL_OPTIONS,
+  MAX_RECORDS_PER_SEMESTER,
+} from '../../constants/readingSources';
 import { useAppShell } from '../../context/AppShellContext';
 import type { BookPageMode } from '../../types/database';
 
@@ -121,7 +124,7 @@ export function BookCoverPage({ mode = 'screen' }: BookCoverPageProps) {
             Susunan rasmi: Kulit Utama → Daftar Kandungan → Rekod Bacaan 001 → Lampiran 001
           </p>
           <Link to="/buku/daftar-kandungan" className="btn-primary">
-            Buka Daftar Kandungan (1–100)
+            Buka Daftar Kandungan (1–{MAX_RECORDS_PER_SEMESTER})
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

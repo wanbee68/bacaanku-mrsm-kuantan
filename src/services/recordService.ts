@@ -1,4 +1,5 @@
 import { getThemeNameBySequence } from '../constants/dskpThemes';
+import { MAX_RECORDS_PER_SEMESTER } from '../constants/readingSources';
 import { isSupabaseConfigured, requireSupabaseClient } from '../lib/supabase';
 import { attachmentService } from './attachmentService';
 import type {
@@ -25,7 +26,7 @@ export interface LoadedSemesterBookPayload {
 
 /**
  * Servis pengurusan rekod bacaan menggunakan PostgreSQL Supabase & RPC server-side.
- * Kawalan kapasiti 100 rekod & urutan `sequence_no` dikuatkuasakan di PostgreSQL.
+ * Kawalan kapasiti 500 rekod & urutan `sequence_no` dikuatkuasakan di PostgreSQL.
  */
 export const recordService = {
   async listBookRecords(bookId: string): Promise<ServiceResult<ReadingRecordRow[]>> {
@@ -134,7 +135,7 @@ export const recordService = {
           student_id: studentId,
           academic_year_id: activeYear.id,
           semester_id: semRow.id,
-          capacity: 100,
+          capacity: MAX_RECORDS_PER_SEMESTER,
           status: 'active',
         })
         .select('id')

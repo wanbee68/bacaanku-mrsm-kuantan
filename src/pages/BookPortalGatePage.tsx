@@ -10,6 +10,7 @@ import {
 import { OfficialCoverArtwork } from '../components/book/OfficialCoverArtwork';
 import { DashboardFooter } from '../components/layout/DashboardFooter';
 import { ROLE_LABELS } from '../constants/navigation';
+import { MAX_RECORDS_PER_SEMESTER } from '../constants/readingSources';
 import { useAppShell } from '../context/AppShellContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { UserRoleCode } from '../types/database';
@@ -27,7 +28,7 @@ const ROLE_CARDS: RolePortalCard[] = [
     role: 'student',
     title: 'Portal Pelajar',
     subtitle:
-      'Buka Dashboard Pelajar, Buku Rekod Digital (100 rekod/semester), Daftar Kandungan, Rekod Bacaan, Lampiran dan Muat Turun PDF.',
+      `Buka Dashboard Pelajar, Buku Rekod Digital (${MAX_RECORDS_PER_SEMESTER} rekod/semester), Daftar Kandungan, Rekod Bacaan, Lampiran dan Muat Turun PDF.`,
     destination: '/pelajar/dashboard',
     allowedFor: ['student', 'super_admin'],
   },

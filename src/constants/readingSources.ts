@@ -4,7 +4,7 @@ import type {
   RecordStatus,
 } from '../types/database';
 
-export const MAX_RECORDS_PER_SEMESTER = 100;
+export const MAX_RECORDS_PER_SEMESTER = 500;
 export const ROWS_PER_TOC_SHEET = 20;
 
 export const READING_SOURCE_OPTIONS: ReadonlyArray<{

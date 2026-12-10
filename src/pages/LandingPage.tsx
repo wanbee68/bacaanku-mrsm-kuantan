@@ -12,6 +12,7 @@ import { OfficialCoverArtwork } from '../components/book/OfficialCoverArtwork';
 import { DashboardFooter } from '../components/layout/DashboardFooter';
 import { DSKP_KSSM_THEMES } from '../constants/dskpThemes';
 import { ROLE_LABELS } from '../constants/navigation';
+import { MAX_RECORDS_PER_SEMESTER } from '../constants/readingSources';
 import { useAppShell } from '../context/AppShellContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { UserRoleCode } from '../types/database';
@@ -29,7 +30,7 @@ const PORTAL_ROLES: PortalRoleOption[] = [
   {
     role: 'student',
     title: 'Peranan Pelajar',
-    badge: '100 Rekod / Semester',
+    badge: `${MAX_RECORDS_PER_SEMESTER} Rekod / Semester`,
     description:
       'Buku Rekod Digital, Daftar Kandungan, Rekod Bacaan, Lampiran JPEG/PDF, Pencapaian & Muat Turun PDF.',
     previewPath: '/pelajar/dashboard',
@@ -248,7 +249,7 @@ export function LandingPage() {
                 </div>
                 <div>
                   <div className="font-mono text-lg font-bold text-[#F2DC9B]">
-                    100 Rekod
+                    {MAX_RECORDS_PER_SEMESTER} Rekod
                   </div>
                   <div className="text-[11px] text-slate-300">Pelajar / Semester</div>
                 </div>

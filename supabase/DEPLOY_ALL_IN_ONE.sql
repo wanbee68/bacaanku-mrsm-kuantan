@@ -86,13 +86,13 @@ CREATE TABLE IF NOT EXISTS public.student_enrollments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. reading_books (1 buku bagi setiap pelajar bagi setiap semester; kapasiti 100)
+-- 7. reading_books (1 buku bagi setiap pelajar bagi setiap semester; kapasiti 500)
 CREATE TABLE IF NOT EXISTS public.reading_books (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   academic_year_id UUID NOT NULL REFERENCES public.academic_years(id) ON DELETE RESTRICT,
   semester_id UUID NOT NULL,
-  capacity SMALLINT NOT NULL DEFAULT 100 CHECK (capacity BETWEEN 1 AND 100),
+  capacity SMALLINT NOT NULL DEFAULT 500 CHECK (capacity BETWEEN 1 AND 500),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -101,11 +101,11 @@ CREATE TABLE IF NOT EXISTS public.reading_books (
     REFERENCES public.semesters(id, academic_year_id) ON DELETE RESTRICT
 );
 
--- 8. reading_records (1 hingga 100 per buku; soft delete melalui deleted_at)
+-- 8. reading_records (1 hingga 500 per buku; soft delete melalui deleted_at)
 CREATE TABLE IF NOT EXISTS public.reading_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   reading_book_id UUID NOT NULL REFERENCES public.reading_books(id) ON DELETE CASCADE,
-  sequence_no SMALLINT NOT NULL CHECK (sequence_no BETWEEN 1 AND 100),
+  sequence_no SMALLINT NOT NULL CHECK (sequence_no BETWEEN 1 AND 500),
   reading_date DATE,
   theme_id UUID REFERENCES public.themes(id) ON DELETE RESTRICT,
   theme_name_snapshot TEXT,
@@ -519,7 +519,7 @@ CREATE POLICY books_student_insert ON public.reading_books
   FOR INSERT WITH CHECK (
     student_id = auth.uid()
     AND public.current_user_role() = 'student'
-    AND capacity <= 100
+    AND capacity <= 500
   );
 DROP POLICY IF EXISTS books_admin_all ON public.reading_books;
 CREATE POLICY books_admin_all ON public.reading_books
@@ -936,7 +936,7 @@ BEGIN
 
     IF v_semester_id IS NOT NULL THEN
       INSERT INTO public.reading_books (student_id, academic_year_id, semester_id, capacity, status)
-      VALUES (NEW.id, v_year_id, v_semester_id, 100, 'active')
+      VALUES (NEW.id, v_year_id, v_semester_id, 500, 'active')
       ON CONFLICT DO NOTHING;
     END IF;
   END IF;
@@ -976,7 +976,7 @@ CREATE TRIGGER trg_profiles_confirm_auth_on_active
   AFTER UPDATE OF account_status ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.confirm_auth_user_on_activation();
 
--- 4. RPC: create_reading_record (kunci buku FOR UPDATE, had keras 100, urutan selamat)
+-- 4. RPC: create_reading_record (kunci buku FOR UPDATE, had keras 500, urutan selamat)
 CREATE OR REPLACE FUNCTION public.create_reading_record(
   p_book_id UUID,
   p_reading_date DATE DEFAULT CURRENT_DATE,
@@ -1026,8 +1026,8 @@ BEGIN
   FROM public.reading_records
   WHERE reading_book_id = p_book_id;
 
-  IF v_next_seq > 100 THEN
-    RAISE EXCEPTION 'Nombor urutan maksimum 100 bagi buku ini telah dipenuhi.';
+  IF v_next_seq > 500 THEN
+    RAISE EXCEPTION 'Nombor urutan maksimum 500 bagi buku ini telah dipenuhi.';
   END IF;
 
   IF p_theme_id IS NOT NULL THEN
@@ -1272,7 +1272,7 @@ INSERT INTO public.system_settings (key, value)
 VALUES
   ('institution_name', '"MAKTAB RENDAH SAINS MARA KUANTAN"'::jsonb),
   ('unit_name', '"UNIT BAHASA MELAYU MRSM KUANTAN"'::jsonb),
-  ('max_records_per_semester', '100'::jsonb),
+  ('max_records_per_semester', '500'::jsonb),
   ('max_attachment_size_bytes', '104857600'::jsonb),
   ('allowed_attachment_mime_types', '["image/jpeg", "application/pdf"]'::jsonb),
   ('default_teacher_access_scope', '"all_students"'::jsonb)

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Paperclip, Printer, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Paperclip, Printer, Search } from 'lucide-react';
 import { BookPageHeader } from '../../components/book/BookPageHeader';
 import { BookPaginationBar } from '../../components/book/BookPaginationBar';
 import { StatusBadge } from '../../components/brand/StatusBadge';
@@ -101,7 +101,7 @@ export function TableOfContentsPage({ mode = 'screen' }: TableOfContentsPageProp
       <section className="book-sheet p-4 sm:p-8">
         <BookPageHeader
           pageTitle={`SEMESTER ${activeSemester} · DAFTAR KANDUNGAN`}
-          pageSubtitle="Indeks Induk 100 Rekod Bacaan Semester · Diselaraskan secara automatik bersama halaman Rekod Bacaan"
+          pageSubtitle={`Indeks Induk ${MAX_RECORDS_PER_SEMESTER} Rekod Bacaan Semester · Diselaraskan secara automatik bersama halaman Rekod Bacaan`}
           semesterNumber={activeSemester}
           academicYear={coverIdentity.academicYear}
           pageLabel={
@@ -112,30 +112,46 @@ export function TableOfContentsPage({ mode = 'screen' }: TableOfContentsPageProp
         {!normalizedQuery && mode === 'screen' && (
           <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-[#657786]">
-              Julat rekod (1–100) dengan susun atur rasmi 5 lajur:
+              Julat rekod (1–{MAX_RECORDS_PER_SEMESTER}) dengan susun atur rasmi 5 lajur:
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              {Array.from({ length: TOTAL_SHEETS }, (_, i) => i + 1).map((sheetNum) => {
-                const start = (sheetNum - 1) * ROWS_PER_TOC_SHEET + 1;
-                const end = Math.min(
-                  MAX_RECORDS_PER_SEMESTER,
-                  sheetNum * ROWS_PER_TOC_SHEET
-                );
-                return (
-                  <button
-                    key={sheetNum}
-                    type="button"
-                    onClick={() => setActiveSheet(sheetNum)}
-                    className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition ${
-                      activeSheet === sheetNum
-                        ? 'border-[#087A55] bg-[#087A55] text-white'
-                        : 'border-[#D8E1E8] bg-white text-[#102A43] hover:bg-[#F4F7F5]'
-                    }`}
-                  >
-                    {start}–{end}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={activeSheet <= 1}
+                onClick={() => setActiveSheet((s) => Math.max(1, s - 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D8E1E8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#102A43] hover:bg-[#F4F7F5] disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Sebelum
+              </button>
+              <select
+                aria-label="Pilih helaian daftar kandungan"
+                value={activeSheet}
+                onChange={(e) => setActiveSheet(Number(e.target.value))}
+                className="rounded-lg border border-[#087A55] bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-[#064B3B] focus:outline-none"
+              >
+                {Array.from({ length: TOTAL_SHEETS }, (_, i) => i + 1).map((sheetNum) => {
+                  const start = (sheetNum - 1) * ROWS_PER_TOC_SHEET + 1;
+                  const end = Math.min(
+                    MAX_RECORDS_PER_SEMESTER,
+                    sheetNum * ROWS_PER_TOC_SHEET
+                  );
+                  return (
+                    <option key={sheetNum} value={sheetNum}>
+                      Helaian {sheetNum} (Rekod {start}–{end})
+                    </option>
+                  );
+                })}
+              </select>
+              <button
+                type="button"
+                disabled={activeSheet >= TOTAL_SHEETS}
+                onClick={() => setActiveSheet((s) => Math.min(TOTAL_SHEETS, s + 1))}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D8E1E8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#102A43] hover:bg-[#F4F7F5] disabled:opacity-40"
+              >
+                Seterusnya
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         )}

@@ -6,7 +6,7 @@ import { MAX_ATTACHMENT_SIZE_MB, MAX_RECORDS_PER_SEMESTER } from '../constants/r
 const FAQ_ITEMS = [
   {
     q: 'Berapakah kapasiti rekod bacaan bagi setiap pelajar?',
-    a: `Setiap pelajar mempunyai kapasiti ${MAX_RECORDS_PER_SEMESTER} rekod bacaan bagi Semester 1 dan ${MAX_RECORDS_PER_SEMESTER} rekod bagi Semester 2 (jumlah sehingga 200 rekod setahun). Rekod semester terdahulu dikekalkan sebagai arkib.`,
+    a: `Setiap pelajar mempunyai kapasiti ${MAX_RECORDS_PER_SEMESTER} rekod bacaan bagi Semester 1 dan ${MAX_RECORDS_PER_SEMESTER} rekod bagi Semester 2 (jumlah sehingga ${MAX_RECORDS_PER_SEMESTER * 2} rekod setahun). Rekod semester terdahulu dikekalkan sebagai arkib.`,
   },
   {
     q: 'Apakah jenis fail bukti bacaan yang dibenarkan?',

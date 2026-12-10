@@ -1,6 +1,9 @@
 import { OfficialLogoSlot } from '../brand/OfficialLogoSlot';
 import { StatusBadge } from '../brand/StatusBadge';
-import { formatRecordNumber } from '../../constants/readingSources';
+import {
+  formatRecordNumber,
+  MAX_RECORDS_PER_SEMESTER,
+} from '../../constants/readingSources';
 import type { RecordStatus, SemesterNumber } from '../../types/database';
 
 interface BookPageHeaderProps {
@@ -45,7 +48,7 @@ export function BookPageHeader({
           </span>
           {typeof recordNumber === 'number' && (
             <span className="inline-flex items-center rounded-md border border-emeraldAcademic-200 bg-emeraldAcademic-50 px-2.5 py-1 font-mono text-xs font-bold text-emeraldAcademic-900">
-              REKOD #{formatRecordNumber(recordNumber)} / 100
+              REKOD #{formatRecordNumber(recordNumber)} / {MAX_RECORDS_PER_SEMESTER}
             </span>
           )}
           {pageLabel && (

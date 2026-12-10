@@ -83,13 +83,13 @@ CREATE TABLE IF NOT EXISTS public.student_enrollments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. reading_books (1 buku bagi setiap pelajar bagi setiap semester; kapasiti 100)
+-- 7. reading_books (1 buku bagi setiap pelajar bagi setiap semester; kapasiti 500)
 CREATE TABLE IF NOT EXISTS public.reading_books (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   academic_year_id UUID NOT NULL REFERENCES public.academic_years(id) ON DELETE RESTRICT,
   semester_id UUID NOT NULL,
-  capacity SMALLINT NOT NULL DEFAULT 100 CHECK (capacity BETWEEN 1 AND 100),
+  capacity SMALLINT NOT NULL DEFAULT 500 CHECK (capacity BETWEEN 1 AND 500),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -98,11 +98,11 @@ CREATE TABLE IF NOT EXISTS public.reading_books (
     REFERENCES public.semesters(id, academic_year_id) ON DELETE RESTRICT
 );
 
--- 8. reading_records (1 hingga 100 per buku; soft delete melalui deleted_at)
+-- 8. reading_records (1 hingga 500 per buku; soft delete melalui deleted_at)
 CREATE TABLE IF NOT EXISTS public.reading_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   reading_book_id UUID NOT NULL REFERENCES public.reading_books(id) ON DELETE CASCADE,
-  sequence_no SMALLINT NOT NULL CHECK (sequence_no BETWEEN 1 AND 100),
+  sequence_no SMALLINT NOT NULL CHECK (sequence_no BETWEEN 1 AND 500),
   reading_date DATE,
   theme_id UUID REFERENCES public.themes(id) ON DELETE RESTRICT,
   theme_name_snapshot TEXT,

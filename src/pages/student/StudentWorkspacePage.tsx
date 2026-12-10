@@ -120,7 +120,7 @@ export function StudentDashboardPage() {
       {!isSupabaseConfigured || !authProfile ? (
         <EmptyState
           title="Log Masuk Diperlukan untuk Statistik Sebenar"
-          description="Dashboard pelajar tidak memaparkan angka rekaan. Sebaik sahaja projek Supabase disambungkan (.env) dan anda log masuk menggunakan akaun pelajar aktif, jumlah rekod, status pengesahan guru dan baki daripada 100 akan dikira secara langsung daripada pangkalan data."
+          description={`Dashboard pelajar tidak memaparkan angka rekaan. Sebaik sahaja projek Supabase disambungkan (.env) dan anda log masuk menggunakan akaun pelajar aktif, jumlah rekod, status pengesahan guru dan baki daripada ${MAX_RECORDS_PER_SEMESTER} akan dikira secara langsung daripada pangkalan data.`}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Link to="/log-masuk" className="btn-primary">
@@ -169,7 +169,9 @@ export function StudentDashboardPage() {
               </p>
             </div>
             <div className="rounded-xl border border-[#D8E1E8] bg-white p-4 col-span-2 md:col-span-1">
-              <p className="text-xs font-semibold text-[#657786]">Baki / 100</p>
+              <p className="text-xs font-semibold text-[#657786]">
+                Baki / {summary.capacity}
+              </p>
               <p className="mt-1 font-mono text-2xl font-extrabold text-[#087A55]">
                 {summary.remaining_capacity}
               </p>
@@ -183,7 +185,7 @@ export function StudentDashboardPage() {
             {records.length === 0 ? (
               <EmptyState
                 title="Belum Ada Rekod Bacaan"
-                description="Mulakan rekod bacaan pertama anda daripada kapasiti 100 rekod semester ini."
+                description={`Mulakan rekod bacaan pertama anda daripada kapasiti ${MAX_RECORDS_PER_SEMESTER} rekod semester ini.`}
                 action={
                   <Link to="/buku/rekod/1" className="btn-primary">
                     Cipta Rekod Bacaan #001

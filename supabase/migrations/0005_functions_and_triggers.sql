@@ -114,7 +114,7 @@ BEGIN
 
     IF v_semester_id IS NOT NULL THEN
       INSERT INTO public.reading_books (student_id, academic_year_id, semester_id, capacity, status)
-      VALUES (NEW.id, v_year_id, v_semester_id, 100, 'active')
+      VALUES (NEW.id, v_year_id, v_semester_id, 500, 'active')
       ON CONFLICT DO NOTHING;
     END IF;
   END IF;
@@ -154,7 +154,7 @@ CREATE TRIGGER trg_profiles_confirm_auth_on_active
   AFTER UPDATE OF account_status ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.confirm_auth_user_on_activation();
 
--- 4. RPC: create_reading_record (kunci buku FOR UPDATE, had keras 100, urutan selamat)
+-- 4. RPC: create_reading_record (kunci buku FOR UPDATE, had keras 500, urutan selamat)
 CREATE OR REPLACE FUNCTION public.create_reading_record(
   p_book_id UUID,
   p_reading_date DATE DEFAULT CURRENT_DATE,
@@ -204,8 +204,8 @@ BEGIN
   FROM public.reading_records
   WHERE reading_book_id = p_book_id;
 
-  IF v_next_seq > 100 THEN
-    RAISE EXCEPTION 'Nombor urutan maksimum 100 bagi buku ini telah dipenuhi.';
+  IF v_next_seq > 500 THEN
+    RAISE EXCEPTION 'Nombor urutan maksimum 500 bagi buku ini telah dipenuhi.';
   END IF;
 
   IF p_theme_id IS NOT NULL THEN
