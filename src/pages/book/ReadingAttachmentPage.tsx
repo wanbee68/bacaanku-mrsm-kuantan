@@ -145,7 +145,7 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
 
     if (!isSupabaseConfigured || !authProfile || !activeAcademicYearId || !activeSemesterId) {
       setValidationError(
-        'Sila pastikan anda telah log masuk menggunakan akaun pelajar aktif sebelum memuat naik bukti bacaan ke Supabase Storage.'
+        'Sila pastikan anda telah log masuk menggunakan akaun pelajar aktif sebelum memuat naik bukti bacaan.'
       );
       return;
     }
@@ -202,7 +202,7 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
         attachments: [...prev.attachments, ...uploadedItems],
       }));
       setSuccessNotice(
-        `${uploadedItems.length} fail bukti bacaan berjaya dimuat naik dan disimpan kekal dalam storan peribadi Supabase (reading-evidence).`
+        `${uploadedItems.length} fail bukti bacaan berjaya dimuat naik dan disimpan dengan selamat dalam sistem.`
       );
     }
 
@@ -504,8 +504,7 @@ export function ReadingAttachmentPage({ mode = 'screen' }: ReadingAttachmentPage
             ) : (
               <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#FDF8EC] border border-[#F2DC9B] px-3 py-1.5 text-[11px] text-[#975A16]">
                 <Info className="h-3.5 w-3.5 shrink-0 text-[#B7791F]" />
-                Fail disimpan secara kekal dalam bucket peribadi Supabase Storage (
-                <code className="font-mono">reading-evidence</code>) dan hanya boleh dilihat oleh anda serta guru yang diberi akses.
+                Bukti bacaan anda disimpan dengan selamat dalam sistem dan hanya boleh dilihat oleh anda serta guru yang diberi kebenaran.
               </div>
             )}
           </section>

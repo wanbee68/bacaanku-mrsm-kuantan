@@ -140,7 +140,7 @@ export function ReadingRecordPage({ mode = 'screen' }: ReadingRecordPageProps) {
     setLastSavedAt(
       new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' })
     );
-    setActionNotice('Draf rekod bacaan berjaya disimpan ke pangkalan data Supabase.');
+    setActionNotice('Draf rekod bacaan berjaya disimpan dengan selamat.');
   };
 
   const handleConfirmSubmit = async () => {
